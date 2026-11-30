@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: barbershop_dev
+      POSTGRES_USER: barbershop_dev
+      POSTGRES_PASSWORD: ${DB_DEV_PASSWORD:?Set DB_DEV_PASSWORD in .env.docker}
+    ports:
+      - "127.0.0.1:${DB_DEV_PORT:-5432}:5432"
+    volumes:
+      - dev_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "barbershop_dev",
+          "-d",
+          "barbershop_dev",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  db-test:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: barbershop_test
+      POSTGRES_USER: barbershop_test
+      POSTGRES_PASSWORD: ${DB_TEST_PASSWORD:?Set DB_TEST_PASSWORD in .env.docker}
+    ports:
+      - "127.0.0.1:${DB_TEST_PORT:-5433}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "barbershop_test",
+          "-d",
+          "barbershop_test",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dev_db_data:

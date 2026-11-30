@@ -1,0 +1,31 @@
+.theme {
+  --site-background: #191919;
+  --site-text: #f6f2ea;
+  --site-muted: #c4bdb4;
+  --site-accent: #e88a72;
+  --site-line: #45403b;
+  --site-panel: #222120;
+  --site-input: #1b1a19;
+  --brass: var(--site-accent);
+  --brass-line: #59534d;
+  --ink: var(--site-text);
+  --paper: #292726;
+  --wine: var(--site-accent);
+  --control-background: var(--site-input);
+  --control-active-background: #302b28;
+  --control-label: var(--site-muted);
+  --control-text: var(--site-text);
+  --control-focus: var(--site-accent);
+  --control-shadow: none;
+  --picker-scheme: dark;
+  --picker-shadow: 0 10px 24px #0005;
+  --picker-line: var(--site-line);
+  --picker-heading: var(--site-text);
+  --picker-heading-font: var(--site-heading-font);
+  --picker-hover: #403832;
+  --picker-disabled: #928b84;
+  --picker-selected-text: #1b1716;
+
+  color: var(--site-text);
+  font-family: var(--site-text-font), system-ui, sans-serif;
+}

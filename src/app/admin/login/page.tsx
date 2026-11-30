@@ -1,0 +1,21 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getStaffAccess } from "../../../features/admin/access";
+import { LoginForm } from "./login-form";
+
+export const metadata = { title: "Вхід в адмінку" };
+export const dynamic = "force-dynamic";
+
+export default async function AdminLoginPage() {
+  if (await getStaffAccess()) redirect("/admin");
+
+  return (
+    <main className="w-full max-w-md min-w-0 space-y-6 px-5 py-10">
+      <Link className="inline-flex min-h-11 items-center underline" href="/">
+        На головну
+      </Link>
+      <h1 className="text-3xl font-bold">Вхід в адмінку</h1>
+      <LoginForm />
+    </main>
+  );
+}

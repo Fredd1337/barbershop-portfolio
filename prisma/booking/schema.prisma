@@ -1,0 +1,266 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/booking"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ScheduleExceptionKind {
+  OPEN
+  BLOCK
+}
+
+model Location {
+  id           Int           @id @default(autoincrement())
+  name         String
+  timeZone     String        @map("time_zone")
+  active       Boolean       @default(true)
+  barbers      Barber[]
+  appointments Appointment[]
+
+  @@map("locations")
+}
+
+model Barber {
+  id           Int                 @id @default(autoincrement())
+  locationId   Int                 @map("location_id")
+  name         String
+  email        String?             @db.VarChar(254)
+  bio          String?
+  active       Boolean             @default(true)
+  location     Location            @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  staffUser    User?
+  workingHours WorkingHours[]
+  exceptions   ScheduleException[]
+  appointments Appointment[]
+
+  serviceDurations BarberServiceDuration[]
+
+  photo BarberPhoto?
+
+  @@unique([id, locationId])
+  @@index([locationId, active])
+  @@map("barbers")
+}
+
+model Service {
+  id              Int           @id @default(autoincrement())
+  name            String
+  description     String?
+  durationMinutes Int           @map("duration_minutes")
+  priceMinor      Int           @map("price_minor")
+  currency        String        @db.Char(3)
+  active          Boolean       @default(true)
+  appointments    Appointment[]
+
+  barberDurations BarberServiceDuration[]
+
+  @@map("services")
+}
+
+model Client {
+  id           Int           @id @default(autoincrement())
+  name         String
+  phone        String        @unique @db.VarChar(16)
+  appointments Appointment[]
+
+  @@map("clients")
+}
+
+model Appointment {
+  id               Int               @id @default(autoincrement())
+  locationId       Int               @map("location_id")
+  barberId         Int               @map("barber_id")
+  serviceId        Int               @map("service_id")
+  clientId         Int               @map("client_id")
+  contactEmail     String?           @map("contact_email") @db.VarChar(254)
+  googleCalendarId String?           @map("google_calendar_id")
+  googleEventId    String?           @map("google_event_id")
+  startsAt         DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt           DateTime          @map("ends_at") @db.Timestamptz(3)
+  status           AppointmentStatus @default(CONFIRMED)
+  durationMinutes  Int               @map("duration_minutes")
+  priceMinor       Int               @map("price_minor")
+  currency         String            @db.Char(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  location         Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  barber           Barber            @relation(fields: [barberId, locationId], references: [id, locationId], onDelete: Restrict)
+  service          Service           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  client           Client            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  review Review?
+
+  @@index([barberId, startsAt])
+  @@index([locationId, startsAt])
+  @@index([clientId, startsAt])
+  @@map("appointments")
+}
+
+model WorkingHours {
+  id          Int    @id @default(autoincrement())
+  barberId    Int    @map("barber_id")
+  isoWeekday  Int    @map("iso_weekday")
+  startMinute Int    @map("start_minute")
+  endMinute   Int    @map("end_minute")
+  barber      Barber @relation(fields: [barberId], references: [id], onDelete: Restrict)
+
+  @@unique([barberId, isoWeekday, startMinute, endMinute])
+  @@map("working_hours")
+}
+
+model CalendarChange {
+  eventId       String    @id @map("event_id")
+  calendarId    String    @map("calendar_id")
+  appointmentId Int       @map("appointment_id")
+  startsAt      DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime? @map("ends_at") @db.Timestamptz(3)
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+
+  @@index([nextAttemptAt], map: "calendar_changes_next_attempt_idx")
+  @@index([appointmentId], map: "calendar_changes_appointment_idx")
+  @@map("calendar_changes")
+}
+
+model ScheduleException {
+  id       Int                   @id @default(autoincrement())
+  barberId Int                   @map("barber_id")
+  startsAt DateTime              @map("starts_at") @db.Timestamptz(3)
+  endsAt   DateTime              @map("ends_at") @db.Timestamptz(3)
+  kind     ScheduleExceptionKind
+  barber   Barber                @relation(fields: [barberId], references: [id], onDelete: Restrict)
+
+  @@index([barberId, startsAt])
+  @@map("schedule_exceptions")
+}
+
+enum StaffRole {
+  ADMIN
+  BARBER
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  barberId      Int?      @unique @map("barber_id")
+  barber        Barber?   @relation(fields: [barberId], references: [id], onDelete: SetNull)
+  role          StaffRole @default(BARBER)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("staff_users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("staff_sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("staff_accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("staff_verifications")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id            Int          @id @default(autoincrement())
+  appointmentId Int          @unique @map("appointment_id")
+  appointment   Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  displayName   String       @map("display_name") @db.VarChar(60)
+  rating        Int
+  body          String       @db.VarChar(1000)
+  status        ReviewStatus @default(PENDING)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt, id])
+  @@map("reviews")
+}
+
+model BarberServiceDuration {
+  barberId        Int     @map("barber_id")
+  serviceId       Int     @map("service_id")
+  durationMinutes Int     @map("duration_minutes")
+  barber          Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  service         Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([barberId, serviceId])
+  @@index([serviceId])
+  @@map("barber_service_durations")
+}
+
+model BarberPhoto {
+  barberId  Int      @id @map("barber_id")
+  bytes     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  barber    Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@map("barber_photos")
+}
+
+model GalleryPhoto {
+  id          Int    @id @default(autoincrement())
+  description String @default("") @db.VarChar(200)
+  bytes       Bytes
+  width       Int
+  height      Int
+
+  @@map("gallery_photos")
+}

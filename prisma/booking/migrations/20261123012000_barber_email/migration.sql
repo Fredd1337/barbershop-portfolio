@@ -1,0 +1,1 @@
+ALTER TABLE "barbers" ADD COLUMN "email" VARCHAR(254);

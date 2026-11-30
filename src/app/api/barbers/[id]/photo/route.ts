@@ -1,0 +1,72 @@
+import { decodePhoto } from "../../../../../lib/image-upload";
+import { webpResponse } from "../../../../../lib/photos";
+import {
+  canManageBarberPhoto,
+  getStaffAccess,
+} from "../../../../../features/admin/access";
+import { bookingId } from "../../../../../features/booking/availability";
+import { bookingDatabase } from "../../../../../features/booking/database";
+import { getBarberPhotoBytes } from "../../../../../features/booking/photo-reads";
+
+export const runtime = "nodejs";
+
+type Context = RouteContext<"/api/barbers/[id]/photo">;
+
+async function getBarberId(context: Context) {
+  return bookingId.safeParse((await context.params).id).data;
+}
+
+export async function GET(request: Request, context: Context) {
+  const id = await getBarberId(context);
+  if (!id || !process.env.DATABASE_URL)
+    return new Response(null, { status: 404 });
+  const { searchParams } = new URL(request.url);
+  const preview = searchParams.get("preview") === "1";
+  if (preview && !canManageBarberPhoto(await getStaffAccess(), id)) {
+    return new Response(null, { status: 404 });
+  }
+
+  const bytes = await getBarberPhotoBytes(id, preview);
+  if (!bytes) return new Response(null, { status: 404 });
+
+  return webpResponse(bytes, {
+    preview,
+    maxAge: searchParams.has("v") ? 60 : 0,
+  });
+}
+
+export async function PUT(request: Request, context: Context) {
+  const id = await getBarberId(context);
+  if (!id || !canManageBarberPhoto(await getStaffAccess(), id)) {
+    return Response.json(
+      { error: "Профіль майстра недоступний." },
+      { status: 404 },
+    );
+  }
+  const db = bookingDatabase();
+  if (!(await db.barber.findUnique({ where: { id }, select: { id: true } }))) {
+    return Response.json({ error: "Майстра не знайдено." }, { status: 404 });
+  }
+  const photo = await decodePhoto(request, { width: 800, height: 1000 });
+  if (photo instanceof Response) return photo;
+  const { bytes } = photo;
+
+  await db.barberPhoto.upsert({
+    where: { barberId: id },
+    create: { barberId: id, bytes },
+    update: { bytes },
+  });
+  return new Response(null, { status: 204 });
+}
+
+export async function DELETE(_request: Request, context: Context) {
+  const id = await getBarberId(context);
+  if (!id || !canManageBarberPhoto(await getStaffAccess(), id)) {
+    return Response.json(
+      { error: "Профіль майстра недоступний." },
+      { status: 404 },
+    );
+  }
+  await bookingDatabase().barberPhoto.deleteMany({ where: { barberId: id } });
+  return new Response(null, { status: 204 });
+}

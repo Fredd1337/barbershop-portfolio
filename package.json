@@ -1,0 +1,74 @@
+{
+  "name": "barbershop-project",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "next dev --hostname localhost",
+    "build": "next build",
+    "start": "next start --hostname localhost",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "workers:build": "node scripts/check-worker-build-env.mjs && opennextjs-cloudflare build",
+    "workers:preview": "wrangler dev --ip 127.0.0.1",
+    "workers:deploy": "npm run workers:build && opennextjs-cloudflare deploy",
+    "workers:build:preview": "node scripts/build-workers-preview.mjs",
+    "workers:deploy:preview": "opennextjs-cloudflare deploy --name cabinet74-preview",
+    "workers:check": "node scripts/check-workers.mjs",
+    "db:generate": "prisma generate && node scripts/generate-booking-client.mjs",
+    "db:migrate:hosting": "prisma migrate deploy",
+    "predev": "npm run db:generate",
+    "prebuild": "npm run db:generate",
+    "pretypecheck": "npm run db:generate",
+    "workers:db-check": "node scripts/check-workers-db.mjs",
+    "db:seed:hosting-auth": "node scripts/seed-hosting-auth.mjs",
+    "workers:auth-check": "node scripts/check-workers-auth.mjs",
+    "db:migrate:local": "node scripts/booking-local.mjs dev prisma migrate deploy --config prisma.booking.config.ts",
+    "db:seed:local": "node scripts/booking-local.mjs dev prisma db execute --config prisma.booking.config.ts --file prisma/booking/seed.sql",
+    "demo": "node scripts/booking-local.mjs dev npm run dev --",
+    "test": "vitest run",
+    "test:booking:integration": "node scripts/booking-local.mjs test vitest run src/features/booking/appointments.integration.test.ts",
+    "db:migrate:test": "node scripts/booking-local.mjs test prisma migrate deploy --config prisma.booking.config.ts",
+    "db:seed:admin": "node scripts/booking-local.mjs dev node scripts/seed-booking-staff.mjs",
+    "db:seed:barber": "node scripts/booking-local.mjs dev node scripts/seed-booking-staff.mjs barber"
+  },
+  "dependencies": {
+    "@better-auth/prisma-adapter": "1.7.27",
+    "@js-temporal/polyfill": "0.5.1",
+    "@neondatabase/serverless": "1.2.1",
+    "@prisma/adapter-neon": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "1.7.27",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.18",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "postcss": "8.5.33",
+    "prettier": "3.10.1",
+    "prisma": "7.10.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1",
+    "wrangler": "4.166.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
+  }
+}

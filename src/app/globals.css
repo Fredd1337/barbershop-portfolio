@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+html {
+  scrollbar-gutter: stable;
+}
+
+:root {
+  --form-control-min-height: 3.25rem;
+  color-scheme: dark;
+  background: #181714;
+  color: #f8f2e8;
+  font-family: system-ui, sans-serif;
+}

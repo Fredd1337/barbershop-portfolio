@@ -1,0 +1,186 @@
+import Image from "next/image";
+import Link from "next/link";
+import { BarberCards } from "../../components/layout/barber-cards";
+import { HomeGallery } from "../../components/layout/home-gallery";
+import { HorizontalRail } from "../../components/layout/horizontal-rail";
+import { ReviewCards } from "../../components/layout/review-cards";
+import { ServiceMenu } from "../../components/layout/service-menu";
+import {
+  getPublicBarbers,
+  getPublicServices,
+} from "../../features/booking/public-catalog";
+import { business } from "../../features/public-site/business";
+import { getGalleryPhotos } from "../../features/public-site/gallery";
+import { publicMetadata } from "../../features/public-site/seo";
+import { publicReviews } from "../../features/reviews/public";
+
+export const metadata = publicMetadata("/");
+export const dynamic = "force-dynamic";
+
+const featuredNames = [
+  "Стрижка",
+  "Комплекс (стрижка + борода)",
+  "Стрижка бороди",
+  "Дитяча стрижка",
+];
+
+export default async function Home() {
+  const [barbers, services, reviews, photos] = await Promise.all([
+    getPublicBarbers(),
+    getPublicServices(),
+    publicReviews(10),
+    getGalleryPhotos(),
+  ]);
+  const featured = featuredNames.flatMap(
+    (name) => services.find((service) => service.name === name) ?? [],
+  );
+  const preview = [...new Set([...featured, ...services])].slice(
+    0,
+    featuredNames.length,
+  );
+  return (
+    <main>
+      <section className="site-hero" aria-labelledby="site-title">
+        <Image
+          className="site-hero__photo"
+          src="/demo/barbershop-hero.webp"
+          alt=""
+          fill
+          preload
+          unoptimized
+        />
+        <div className="site-container site-hero__content">
+          <div>
+            <Image
+              className="site-hero__emblem"
+              src="/brand/cabinet-74.png"
+              alt=""
+              width={100}
+              height={100}
+              unoptimized
+            />
+            <p className="site-kicker">Барбершоп · {business.city}</p>
+            <h1 id="site-title" className="site-display">
+              {business.name}
+            </h1>
+            <p className="site-hero__lead">Чоловічі та жіночі стрижки</p>
+          </div>
+          <div className="site-actions site-hero__actions">
+            <Link className="site-button" href="/booking">
+              Записатися онлайн
+            </Link>
+            <Link
+              className="site-hero__services site-text-link"
+              href="#services"
+            >
+              Послуги та ціни
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="services"
+        className="site-price-section"
+        aria-labelledby="home-services"
+      >
+        <div className="site-container site-section">
+          <div className="site-section__heading">
+            <h2 className="site-heading" id="home-services">
+              Послуги та ціни
+            </h2>
+            <Link className="site-text-link" href="/services">
+              Усі послуги
+            </Link>
+          </div>
+          <ServiceMenu services={preview} />
+        </div>
+      </section>
+
+      <div className="site-container">
+        <section
+          id="team"
+          className="site-section site-team"
+          aria-labelledby="home-team"
+        >
+          <h2 className="site-heading" id="home-team">
+            Майстри
+          </h2>
+          <BarberCards barbers={barbers} heading="h3" rail />
+        </section>
+        {photos.length > 0 && (
+          <section
+            id="gallery"
+            className="site-section site-gallery"
+            aria-labelledby="home-gallery"
+          >
+            <h2 className="site-heading" id="home-gallery">
+              Галерея
+            </h2>
+            <HomeGallery photos={photos} />
+          </section>
+        )}
+        <section className="site-section" aria-labelledby="home-reviews">
+          <div className="site-section__heading">
+            <h2 className="site-heading" id="home-reviews">
+              Відгуки
+            </h2>
+            {reviews.length > 0 && (
+              <Link className="site-text-link" href="/reviews">
+                Усі відгуки
+              </Link>
+            )}
+          </div>
+          {reviews.length > 0 ? (
+            <HorizontalRail
+              label="Стрічка відгуків"
+              previousLabel="Попередній відгук"
+              nextLabel="Наступний відгук"
+            >
+              <ReviewCards reviews={reviews} rail />
+            </HorizontalRail>
+          ) : (
+            <p className="site-muted">Опублікованих відгуків поки немає.</p>
+          )}
+        </section>
+      </div>
+
+      <section
+        id="contacts"
+        className="site-contact"
+        aria-labelledby="home-contacts"
+      >
+        <div className="site-container site-contact__content">
+          <div>
+            <h2 className="site-heading" id="home-contacts">
+              Контакти
+            </h2>
+            <address className="site-contact__details">
+              <a className="site-text-link" href={business.address.mapUrl}>
+                {business.address.label}
+              </a>
+              <a className="site-text-link" href={business.phone.url}>
+                {business.phone.label}
+              </a>
+            </address>
+            <p>
+              Щодня з <time>{business.hours.opens}</time> до{" "}
+              <time>{business.hours.closes}</time>
+            </p>
+          </div>
+          <div className="site-actions">
+            <Link className="site-button" href="/booking">
+              Обрати час
+            </Link>
+            <a
+              className="site-button site-button--outline"
+              href={business.instagram.url}
+            >
+              Instagram {business.instagram.handle}
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}

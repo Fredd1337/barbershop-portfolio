@@ -1,0 +1,465 @@
+.staffContent {
+  max-width: 61.5rem;
+}
+
+.staffContent:has(> .workspace) {
+  max-width: none;
+}
+
+.workspace {
+  --calendar-paper: var(--site-text);
+  --calendar-muted: var(--site-muted);
+  --calendar-gold: var(--site-accent);
+  --calendar-line: var(--site-line);
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+}
+
+.pageHeader,
+.periodHeader,
+.viewTabs,
+.periodNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pageHeader,
+.periodHeader {
+  justify-content: space-between;
+  gap: 0.875rem;
+}
+
+.pageTitle,
+.periodTitle {
+  color: var(--calendar-paper);
+  font-family: var(--site-heading-font), system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.pageTitle {
+  font-size: clamp(2.1rem, 5vw, 3.2rem);
+}
+
+.periodTitle {
+  font-size: clamp(1.35rem, 3.2vw, 2rem);
+}
+
+.periodTitle::first-letter,
+.agendaTitle::first-letter {
+  text-transform: uppercase;
+}
+
+.meta {
+  margin-top: 0.35rem;
+  color: var(--calendar-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--calendar-line);
+  border-radius: 0.5rem;
+  background: var(--site-panel);
+}
+
+@media (max-width: 38rem) {
+  .filters[data-split="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters > button {
+    grid-column: 1 / -1;
+  }
+}
+
+.button,
+.newBooking {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--calendar-line);
+  border-radius: 0.35rem;
+  background: var(--site-input);
+  color: var(--calendar-paper);
+}
+
+.newBooking {
+  border-color: var(--calendar-gold);
+  background: var(--calendar-gold);
+  color: #21130e;
+  font-weight: 700;
+}
+
+.newBooking:hover,
+.button:hover {
+  border-color: var(--calendar-gold);
+}
+
+.button[aria-current="page"] {
+  border-color: var(--calendar-gold);
+  background: #4b302b;
+}
+
+.filters > .button {
+  min-block-size: 3.25rem;
+}
+
+.calendarSurface {
+  min-width: 0;
+  border: 1px solid var(--calendar-line);
+  border-radius: 0.65rem;
+  background: var(--site-input);
+}
+
+.periodHeader {
+  padding: 0.875rem;
+  border-bottom: 1px solid var(--calendar-line);
+  border-radius: 0.65rem 0.65rem 0 0;
+  background: var(--site-panel);
+}
+
+.periodHeader > div {
+  flex: 1 1 100%;
+}
+
+.warning,
+.empty {
+  padding: 0.875rem;
+  color: var(--calendar-muted);
+}
+
+.warning {
+  color: #f7ca92;
+}
+
+.weekViewport,
+.monthEvents {
+  display: none;
+}
+
+.mobileDays,
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.mobileDays {
+  border-bottom: 1px solid var(--calendar-line);
+}
+
+.mobileDays a,
+.monthDate a,
+.weekHeadingDay > a {
+  display: grid;
+  min-height: 2.75rem;
+  align-content: center;
+  justify-items: center;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileDays a {
+  min-height: 4rem;
+  font-size: 0.75rem;
+}
+
+.mobileDays strong {
+  font-size: 1.05rem;
+}
+
+.mobileDays small {
+  color: var(--calendar-muted);
+}
+
+.mobileDays a:hover,
+.monthDate a:hover,
+.weekHeadingDay > a:hover {
+  border-color: var(--calendar-gold);
+}
+
+.mobileDays a[aria-current],
+.monthDate a[aria-current],
+.weekHeadingDay > a[aria-current] {
+  background: #4b302b;
+  color: var(--calendar-paper);
+}
+
+.agendaTitle {
+  padding: 0.875rem 0.875rem 0;
+  font-weight: 700;
+}
+
+.agenda {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.875rem;
+  list-style: none;
+}
+
+.event {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  border: 1px solid
+    color-mix(in srgb, var(--event-accent) 44%, var(--site-line));
+  border-inline-start: 3px solid var(--event-accent);
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--event-accent) 14%, var(--site-panel));
+  color: var(--calendar-paper);
+  line-height: 1.25;
+}
+
+a.event:hover {
+  background: color-mix(in srgb, var(--event-accent) 25%, var(--site-panel));
+}
+
+.event[data-status="busy"] {
+  border-inline-start-style: dashed;
+  background: #302f2d;
+}
+
+.event[data-status="CANCELLED"],
+.event[data-status="NO_SHOW"] {
+  border-inline-start-color: #8d776a;
+  background: #30251f;
+  color: #e2c7b1;
+}
+
+.eventTitle {
+  font-weight: 700;
+}
+
+.eventDetails,
+.eventStatus {
+  color: var(--calendar-muted);
+}
+
+.full {
+  min-height: 2.75rem;
+  gap: 0.3rem;
+  padding: 0.65rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.compact {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.12rem 0.25rem;
+  font-size: 0.75rem;
+}
+
+.compact .eventTitle,
+.compact .eventDetails {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timelineEvent {
+  line-height: 0.75rem;
+}
+
+.shortEvent {
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  align-content: start;
+  gap: 0.2rem;
+  padding-block: 0;
+  line-height: 0.6875rem;
+}
+
+.eventTime {
+  overflow: hidden;
+  color: var(--calendar-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month {
+  border-radius: 0 0 0.65rem 0.65rem;
+}
+
+.monthWeekday {
+  padding: 0.45rem 0;
+  color: var(--calendar-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.monthDay {
+  min-width: 0;
+  border-top: 1px solid var(--calendar-line);
+  border-inline-end: 1px solid var(--calendar-line);
+}
+
+.monthDate {
+  position: relative;
+}
+
+.count {
+  position: absolute;
+  inset: auto 0 0.1rem;
+  color: var(--calendar-gold);
+  font-size: 0.65rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.monthDate a {
+  min-height: 3rem;
+  padding-bottom: 0.4rem;
+}
+
+@media (min-width: 60rem) {
+  .periodHeader > div {
+    flex: 1 1 auto;
+  }
+
+  .weekMobile {
+    display: none;
+  }
+
+  .weekViewport {
+    display: block;
+    max-height: 68dvh;
+    overflow: auto;
+    border-radius: 0 0 0.65rem 0.65rem;
+    scrollbar-color: var(--site-accent) var(--site-input);
+  }
+
+  .weekHeading,
+  .weekTimeline {
+    display: grid;
+    grid-template-columns: 3.7rem repeat(var(--calendar-days), minmax(0, 1fr));
+  }
+
+  .weekHeading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-items: stretch;
+    border-bottom: 1px solid var(--calendar-line);
+    background: var(--site-panel);
+  }
+
+  .weekHeadingDay {
+    min-width: 0;
+    border-inline-start: 1px solid var(--calendar-line);
+  }
+
+  .weekHeadingDay > a {
+    padding: 0.4rem 0;
+    line-height: 1.2;
+  }
+
+  .weekHeadingDay span {
+    color: var(--calendar-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  .weekHeadingDay strong {
+    font-family: var(--site-heading-font), system-ui, sans-serif;
+    font-size: 1.5rem;
+  }
+
+  .hourHeading {
+    display: grid;
+    align-items: center;
+    color: var(--calendar-muted);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .allDay {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0 0.15rem 0.2rem;
+  }
+
+  .hours {
+    color: var(--calendar-muted);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .hours > div {
+    height: 60px;
+    padding-top: 0.2rem;
+  }
+
+  .weekDay {
+    position: relative;
+    min-width: 0;
+    height: var(--calendar-height);
+    border-inline-start: 1px solid var(--calendar-line);
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 59px,
+      var(--site-line) 59px 60px
+    );
+  }
+
+  .weekDay[data-today="true"] {
+    background-color: #312823;
+  }
+
+  .weekEvent {
+    position: absolute;
+    display: grid;
+    padding: 0 0.15rem 1px;
+  }
+
+  .monthDay {
+    min-height: 7rem;
+  }
+
+  .monthDate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.15rem 0.3rem;
+  }
+
+  .monthDate a {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-bottom: 0;
+    border-radius: 0.3rem;
+  }
+
+  .count {
+    position: static;
+    padding: 0 0.3rem;
+    font-size: 0.75rem;
+  }
+
+  .monthEvents {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0 0.3rem 0.3rem;
+  }
+
+  .more {
+    min-height: 2.75rem;
+    padding: 0.3rem;
+    color: var(--calendar-gold);
+    font-size: 0.8rem;
+    text-decoration: underline;
+  }
+}

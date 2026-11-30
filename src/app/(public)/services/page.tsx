@@ -1,0 +1,19 @@
+import { ServiceMenu } from "../../../components/layout/service-menu";
+import { getPublicServices } from "../../../features/booking/public-catalog";
+import { publicMetadata } from "../../../features/public-site/seo";
+
+export const metadata = publicMetadata("/services");
+export const dynamic = "force-dynamic";
+
+export default async function ServicesPage() {
+  const services = await getPublicServices();
+
+  return (
+    <main className="site-price-section">
+      <div className="site-container site-section">
+        <h1 className="site-heading">Послуги та ціни</h1>
+        <ServiceMenu services={services} descriptions />
+      </div>
+    </main>
+  );
+}
