@@ -1,61 +1,61 @@
 # cabinet.74
 
-Проєкт публічного сайту з онлайн-записом та адмінпанелі барбершопу. Поточна версія дозволяє обрати вільний час, підтвердити запис і переглянути його після входу в адмінку.
+A barbershop website with online booking and a staff dashboard. Customers can choose an available time and confirm an appointment. Staff can view the booking after signing in.
 
-## Демо і портфоліо AQA
+## Live demo and QA automation portfolio
 
-- [Живий сайт cabinet.74](https://cabinet74-preview.barbershop-project.workers.dev/)
-- [Екран входу в адмінпанель](https://cabinet74-preview.barbershop-project.workers.dev/admin/login)
+- [Live cabinet.74 website](https://cabinet74-preview.barbershop-project.workers.dev/)
+- [Staff sign-in](https://cabinet74-preview.barbershop-project.workers.dev/admin/login)
 - [TypeScript + Playwright Test](https://github.com/Fredd1337/barbershop-playwright-tests)
 - [Python + pytest](https://github.com/Fredd1337/barbershop-pytest-tests)
 
-Обидва набори перевіряють бронювання через UI й API, доступ за ролями та відображення на мобільних екранах. Повні E2E запуски використовують окремі бази PostgreSQL із синтетичними даними. Прогони на живому демо перевіряють публічні сторінки в режимі читання. [Покриття й локальний запуск тестів](docs/automation.md)
+Both suites cover booking through the UI and API, role-based access, and mobile layouts. Full end-to-end runs use isolated PostgreSQL databases with synthetic data. Smoke tests against the live demo perform read-only checks of public pages. [Test coverage and local setup](docs/automation.md)
 
-Публічний репозиторій оновлюється автоматично після успішних перевірок основної гілки. Демо розгортається окремим процесом. [Код портфоліо](https://github.com/Fredd1337/barbershop-portfolio)
+GitHub Actions updates the public source after the main branch passes its checks. The demo has a separate deployment process. [Portfolio source code](https://github.com/Fredd1337/barbershop-portfolio)
 
-## Локальний запуск
+## Run locally
 
-Потрібні Node.js 22.12+ у гілці 22 або Node.js 24+ та npm. Команди нижче запускаються з кореня репозиторію.
+Use Node.js 22.12 or later in the 22.x series, or Node.js 24 and later, with npm. Run the commands below from the repository root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Відкрий [http://localhost:3000](http://localhost:3000). Для стартової сторінки достатньо встановлених залежностей. Щоб зупинити сервер, натисни Ctrl+C у терміналі, де його запустив.
+Open [http://localhost:3000](http://localhost:3000). Installing the dependencies is enough to open the landing page. Press Ctrl+C in the terminal to stop the server.
 
-## Локальний PostgreSQL
+## Local PostgreSQL
 
-Запусти Docker Desktop або сумісний Docker Engine із Compose v2. Підготуй локальну конфігурацію один раз:
+Start Docker Desktop or a compatible Docker Engine with Compose v2. Create a local configuration file once.
 
 ```sh
 cp -n .env.example .env.docker
 ```
 
-У `.env.docker` заміни значення `DB_DEV_PASSWORD` і `DB_TEST_PASSWORD` на різні локальні паролі. Можна двічі виконати `openssl rand -hex 24`, щоб отримати значення, які підходять для URL. Після цього запусти обидві бази:
+In `.env.docker`, set different local passwords for `DB_DEV_PASSWORD` and `DB_TEST_PASSWORD`. Run `openssl rand -hex 24` twice to generate values you can use in connection URLs. Then start both databases.
 
 ```sh
 docker compose --env-file .env.docker up -d --wait db db-test
 docker compose --env-file .env.docker ps
 ```
 
-| Сервіс    | Адреса з хоста   | База та користувач | Змінна підключення  |
-| --------- | ---------------- | ------------------ | ------------------- |
-| `db`      | `127.0.0.1:5432` | `barbershop_dev`   | `DATABASE_URL`      |
-| `db-test` | `127.0.0.1:5433` | `barbershop_test`  | `TEST_DATABASE_URL` |
+| Service   | Host address     | Database and user | Connection variable |
+| --------- | ---------------- | ----------------- | ------------------- |
+| `db`      | `127.0.0.1:5432` | `barbershop_dev`  | `DATABASE_URL`      |
+| `db-test` | `127.0.0.1:5433` | `barbershop_test` | `TEST_DATABASE_URL` |
 
-Якщо локальний порт зайнятий, зміни відповідний `DB_DEV_PORT` або `DB_TEST_PORT` у `.env.docker`. Для ручної перевірки:
+If a port is already in use, change the corresponding `DB_DEV_PORT` or `DB_TEST_PORT` in `.env.docker`. To check both connections manually, run these commands.
 
 ```sh
 docker compose --env-file .env.docker exec db psql -U barbershop_dev -d barbershop_dev -c 'SELECT current_database();'
 docker compose --env-file .env.docker exec db-test psql -U barbershop_test -d barbershop_test -c 'SELECT current_database();'
 ```
 
-Щоб зупинити обидва сервіси, виконай `docker compose --env-file .env.docker down`. Дані розробки залишаться в іменованому томі. Тестова база зберігає дані в пам’яті й очищається при зупинці контейнера. PostgreSQL застосовує пароль контейнера при першій ініціалізації. Для вже створеної бази розробки зміни пароль у самій базі та в `.env.docker`.
+Run `docker compose --env-file .env.docker down` to stop both services. Development data persists in a named volume. The test database runs in memory and clears when its container stops. PostgreSQL uses the container password during initial setup. To change the password for an existing development database, update it in PostgreSQL and in `.env.docker`.
 
-## Демонстраційні дані бронювання
+## Demo booking data
 
-Після запуску Docker Compose застосуй міграції та додай демодані:
+After starting Docker Compose, run the migrations and seed the demo data.
 
 ```sh
 npm run db:migrate:local
@@ -64,60 +64,60 @@ npm run db:seed:admin
 npm run demo
 ```
 
-`npm run demo` передає адресу локальної PostgreSQL із `.env.docker` серверу Next.js. Команда `db:seed:local` безпечно повторюється. Вона додає одну демонстраційну локацію, каталог із десяти послуг і двох майстрів, Богдана та Макара, з графіком понеділок–п’ятниця та обідньою перервою. Ціни наведено за наданим прайсом для демо. Початкову тривалість послуг можна змінити в адмінці.
+`npm run demo` passes the local PostgreSQL connection URL from `.env.docker` to Next.js. You can rerun `db:seed:local` safely. It seeds one demo location, ten services, and two barbers, Bohdan and Makar, with Monday-to-Friday schedules and lunch breaks. Demo prices come from the supplied price list. Staff can edit the default service durations in the admin interface.
 
-Відкрий [форму запису](http://localhost:3000/booking) та [адмінку](http://localhost:3000/admin). Команда `db:seed:admin` створює локальний акаунт `demo-admin@example.test`. Його пароль зберігається у файлі `.env.demo-auth`, який ігнорує Git. Якщо сервер уже працював, перезапусти `npm run demo` після створення акаунта.
+The demo interface is in Ukrainian. Open the [booking form](http://localhost:3000/booking) and the [staff dashboard](http://localhost:3000/admin). The `db:seed:admin` command creates the local `demo-admin@example.test` account and stores its password in the Git-ignored `.env.demo-auth` file. If the server is already running, restart it with `npm run demo` after creating the account.
 
-В адмінці доступні [календар](http://localhost:3000/admin), [новий запис](http://localhost:3000/admin/appointments/new), [графік майстрів](http://localhost:3000/admin/schedule), [послуги](http://localhost:3000/admin/services), [майстри](http://localhost:3000/admin/barbers) і [огляд записів](http://localhost:3000/admin/overview). Щоб відкрити історію клієнта, вибери запис у календарі й натисни на ім’я клієнта в картці запису.
+Staff can open the [calendar](http://localhost:3000/admin), [create an appointment](http://localhost:3000/admin/appointments/new), and access the [barber schedules](http://localhost:3000/admin/schedule), [services](http://localhost:3000/admin/services), [barbers](http://localhost:3000/admin/barbers), and [appointment overview](http://localhost:3000/admin/overview). To see a customer's appointment history, open their booking from the calendar and select their name.
 
-Для перевірки доступу майстра після заповнення демо-каталогу виконай `npm run db:seed:barber`. Облікові дані `demo-barber@example.test` зберігаються в `.env.demo-barber`. У картці власного підтвердженого запису майстер може скасувати запис або, якщо він ще не почався, перенести його на вільний час у своєму графіку.
+To test the barber role after seeding the demo catalog, run `npm run db:seed:barber`. The credentials for `demo-barber@example.test` are stored in `.env.demo-barber`. A barber can open and cancel their own confirmed bookings. Before an appointment starts, they can also move it to an available time in their schedule.
 
-Для демо з телефона в тій самій Wi-Fi мережі запусти `npm run demo -- --hostname 0.0.0.0` і відкрий `http://<IP-ноутбука>:3000/booking`. Якщо потрібен вхід в адмінку з телефона, вкажи цю адресу як `BOOKING_AUTH_URL` при запуску. Використовуй локальну мережу, якій довіряєш, і лише демонстраційні дані.
+To open the demo on a phone connected to the same Wi-Fi network, run `npm run demo -- --hostname 0.0.0.0` and open `http://<laptop-ip>:3000/booking`. To sign in to the staff dashboard on a phone, set `BOOKING_AUTH_URL` to the same origin (`http://<laptop-ip>:3000`) when starting the server. Use a trusted local network and demo data only.
 
-Міграції MVP зберігаються у `prisma/booking/migrations`. Локація задає часовий пояс; графік зберігається в локальних хвилинах дня, а винятки й записи — як моменти часу. Послуги спільні для активних майстрів локації. Базова тривалість задається на сторінці послуг, а окрему тривалість можна встановити в профілі майстра через «Тривалість послуг». Порожнє поле повертає базову тривалість. Нові записи використовують тривалість обраного майстра. Історія запису зберігає ціну, валюту й тривалість на момент бронювання. Майстрів, послуги та локації можна деактивувати; зовнішні ключі захищають історію від видалення пов’язаних рядків.
+Booking migrations live in `prisma/booking/migrations`. Each location determines its time zone. Working hours are stored as local minutes from midnight, while exceptions and appointments are stored as timestamps. Active barbers at a location share its services. The services page sets the default duration. Staff can override it for a barber in the service durations section of their profile. Clearing an override restores the default, and new appointments use the selected barber's duration. Each appointment records the price, currency, and duration at the time of booking. Staff can deactivate barbers, services, and locations. Foreign keys prevent deletion of related rows that would break appointment history.
 
-Таблиці бронювання використовують числові ID. Якщо локальну базу створено зі старою схемою UUID, виконай команду нижче, щоб видалити локальні дані та розгорнути актуальну схему. Потім повтори команди заповнення демо-даними й створення адміністратора.
+Booking tables use numeric IDs. If you created your local database with the old UUID schema, the command below deletes its data and applies the current schema. Then rerun the demo seed and admin account setup commands.
 
 ```sh
 node scripts/booking-local.mjs dev npx prisma migrate reset --config prisma.booking.config.ts
 ```
 
-## Фото майстрів
+## Barber profile photos
 
-Адміністратор відкриває «Фото профілю» в [адмінці майстрів](http://localhost:3000/admin/barbers). Майстер зі своїм акаунтом відкриває «Моє фото». Підтримуються JPG, PNG і WebP до 8 МБ. Сервер використовує Sharp, щоб зменшити фото, зберегти його як WebP у PostgreSQL і показувати в публічних картках активних майстрів.
+Administrators can open the profile photo editor on the [barbers page](http://localhost:3000/admin/barbers). Barbers can open their own photo editor. The uploader accepts JPG, PNG, and WebP files up to 8 MB. The server uses Sharp to resize the image, stores it as WebP in PostgreSQL, and displays it on the public profile cards of active barbers.
 
-## Галерея на головній
+## Homepage gallery
 
-У [галереї в адмінці](http://localhost:3000/admin/gallery) адміністратор може вибрати кілька фото JPG, PNG або WebP до 8 МБ кожне. Фото з’являються на головній після завантаження. В адмінці можна додати короткий опис або видалити фото.
+In the [staff gallery](http://localhost:3000/admin/gallery), administrators can upload several JPG, PNG, or WebP images up to 8 MB each. Photos appear on the homepage after upload. Administrators can add a short description or delete a photo.
 
-## Відгуки після послуги
+## Post-appointment reviews
 
-Після запланованого кінця візиту майстер або адміністратор може вручну позначити запис як «Виконано» або «Не з’явився». У картці виконаного запису скопіюй приватне посилання й передай його клієнту. Якщо в бронюванні є email, адміністратор може відкрити готову чернетку в поштовій програмі. Клієнт може залишити одну оцінку й один відгук без входу. У [модерації відгуків](http://localhost:3000/admin/reviews) адміністратор може схвалити відгук або приховати його. На [публічній сторінці відгуків](http://localhost:3000/reviews) видно схвалений текст, оцінку та ім’я, обране клієнтом.
+After the scheduled end time, a barber or administrator can mark an appointment as completed or as a no-show. Open a completed appointment to copy its private review link and share it with the customer. If the booking includes an email address, an administrator can open a prefilled draft in their email client. The customer can submit one rating and review without signing in. Administrators can approve or hide a review on the [review moderation page](http://localhost:3000/admin/reviews). The [public reviews page](http://localhost:3000/reviews) shows the approved review text, rating, and the display name chosen by the customer.
 
 ## Google Calendar
 
-Для підключених майстрів сайт перевіряє зайняті події Google під час пошуку годин, збереження й перенесення запису. З подій Google у календарі адмінки видно тільки час і майстра. Події зі статусом «Вільний» залишають час доступним. Сайт створює приватну подію «cabinet.74 · Запис» з ім’ям клієнта й назвою послуги в описі. Телефон і пошта клієнта зберігаються в системі бронювання. Перенось і скасовуй такі записи через адмінку.
+For barbers with linked calendars, the site checks Google Calendar events when showing available slots, saving bookings, and rescheduling appointments. The staff calendar shows only the time and barber for busy Google events. Events marked as free leave the time slot available. The site creates a private appointment event with the customer's name and service in the description. Customer phone numbers and email addresses stay in the booking system. Reschedule or cancel these appointments from the staff dashboard.
 
-1. У Google Cloud увімкни Google Calendar API та створи сервісний акаунт із JSON-ключем.
-2. У Google Calendar відкрий налаштування потрібного календаря. Поділись ним з адресою `client_email` сервісного акаунта, надавши дозвіл змінювати події. Для особистого календаря перевір, що це саме той календар, де створюєш зайняті події.
-3. У локальному `.env.local` або в секретах хостингу задай `GOOGLE_CALENDAR_SERVICE_ACCOUNT` (повний JSON ключа в один рядок), `GOOGLE_CALENDAR_IDS` (JSON-об’єкт «ID майстра → ID календаря», для локального Богдана ID майстра — `1`), `GOOGLE_CALENDAR_NAMESPACE` (стале унікальне ім’я для цієї бази) і `GOOGLE_CALENDAR_SYNC_SECRET` (довгий випадковий секрет). ID календаря є в розділі «Інтеграція календаря» в Google Calendar. Для тестів використовуй окремий календар і окремий namespace.
-4. Застосуй міграції та перезапусти сайт. Створи тестовий запис із сайту, а потім створи у Google окрему подію зі статусом «Зайнятий» і перевір цей час у формі бронювання.
+1. Enable the Google Calendar API in Google Cloud and create a service account with a JSON key.
+2. In Google Calendar, open the relevant calendar's settings. Share it with the service account's `client_email` address and grant permission to edit events. For a personal calendar, verify that it is the calendar where you create busy events.
+3. In local `.env.local` or your hosting provider's secrets, set `GOOGLE_CALENDAR_SERVICE_ACCOUNT` to the full key JSON on one line, `GOOGLE_CALENDAR_IDS` to a JSON object mapping barber IDs to calendar IDs (Bohdan's local ID is `1`), `GOOGLE_CALENDAR_NAMESPACE` to a stable unique name for this database, and `GOOGLE_CALENDAR_SYNC_SECRET` to a long random secret. Find the calendar ID under **Integrate calendar** in Google Calendar settings. For tests, use a separate calendar and namespace.
+4. Apply the migrations and restart the site. Create a test booking on the site, then create a separate busy event in Google Calendar and check its time in the booking form.
 
-Після підтвердження, перенесення або скасування сайт надсилає зміни в Google. Якщо запит не пройшов, зміна зберігається в черзі. Для автоматичної повторної доставки підключи планувальник з HTTPS-запитом `POST /api/internal/calendar-sync` раз на хвилину і заголовком `Authorization: Bearer …` зі значенням `GOOGLE_CALENDAR_SYNC_SECRET`. Існуючі записи починають синхронізуватися при наступному перенесенні. Коли Google тимчасово недоступний, новий запис до підключеного майстра потребує повторної перевірки.
+The site sends changes to Google after a booking is confirmed, rescheduled, or canceled. If delivery fails, the change stays in a queue. To retry automatically, configure a scheduler to send an HTTPS `POST /api/internal/calendar-sync` request every minute with the `Authorization: Bearer …` header set to `GOOGLE_CALENDAR_SYNC_SECRET`. Existing bookings start syncing the next time they are rescheduled. If Google is temporarily unavailable, a new booking with a linked barber requires another availability check.
 
-## Перевірки
+## Checks
 
-| Команда                | Що робить                                                            |
-| ---------------------- | -------------------------------------------------------------------- |
-| `npm run lint`         | Перевіряє код правилами ESLint для Next.js і TypeScript.             |
-| `npm run format:check` | Перевіряє форматування за допомогою Prettier.                        |
-| `npm run format`       | Застосовує форматування.                                             |
-| `npm test`             | Перевіряє розрахунок вільних слотів.                                 |
-| `npm run typecheck`    | Генерує типи маршрутів Next.js і перевіряє TypeScript у strict mode. |
+| Command                | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| `npm run lint`         | Runs ESLint with the Next.js and TypeScript rules.                  |
+| `npm run format:check` | Checks formatting with Prettier.                                    |
+| `npm run format`       | Applies Prettier formatting.                                        |
+| `npm test`             | Runs Vitest checks, including available-slot calculation tests.     |
+| `npm run typecheck`    | Generates Next.js route types and checks TypeScript in strict mode. |
 
-GitHub Actions запускає перевірку форматування, ESLint, перевірку типів і збірку для pull request у `main`. Результати видно у вкладці **Checks**. Там само запускаються інтеграційні тести на PostgreSQL і два E2E-набори з Chromium та мобільним WebKit. [Репозиторії тестів і підготовка локального середовища](docs/automation.md).
+GitHub Actions checks formatting, runs ESLint and type checks, and builds the project for pull requests into `main`. The **Checks** tab also shows the PostgreSQL integration tests and both E2E suites on Chromium and mobile WebKit. [Test repositories and local setup](docs/automation.md)
 
-Для інтеграційної перевірки двох одночасних бронювань запусти окремий сервіс `db-test` і виконай:
+To run the integration test for concurrent booking requests, start the separate `db-test` service and run the following commands.
 
 ```sh
 npm run db:migrate:test
@@ -125,31 +125,32 @@ npm run db:generate
 npm run test:booking:integration
 ```
 
-Публічна форма демо доступна на [localhost:3000/booking](http://localhost:3000/booking). PostgreSQL блокує накладання підтверджених записів одного майстра. Скасований запис звільняє час.
+The demo booking form is available at [localhost:3000/booking](http://localhost:3000/booking). PostgreSQL prevents overlapping confirmed bookings for the same barber. Canceling a booking frees its slot.
 
-## Збірка
+## Build
 
 ```sh
 npm run build
 ```
 
-## Перевірка хостингу
+## Hosting checks
 
-Команди для локального й хмарного демо та результати перевірок описані в [нотатках про Cloudflare Workers і Neon](docs/hosting-spike.md).
+The hosting notes document the commands and results for both local and cloud demos. [Cloudflare Workers and Neon notes](docs/hosting-spike.md)
 
-## Індексація публічного сайту
+## Search indexing
 
-Локальне демо та preview закриті для індексації за замовчуванням. Після заміни демонстраційного контенту в R01 для production задай під час збірки та запуску:
+The local demo and preview are excluded from search indexing by default. After replacing the demo content in R01, set these variables when building and running the production site.
 
-- `PUBLIC_SITE_URL` — канонічна HTTPS-адреса в корені домену.
-- `PUBLIC_SITE_INDEXABLE=true` — дозвіл на індексацію публічних сторінок.
+- `PUBLIC_SITE_URL` is the canonical HTTPS address at the domain root.
+- `PUBLIC_SITE_INDEXABLE=true` allows search engines to index public pages.
 
-`/robots.txt` і `/sitemap.xml` використовують ці параметри. Список для індексації включає головну, послуги, майстрів та онлайн-запис.
+`/robots.txt` and `/sitemap.xml` use these settings. The pages listed for indexing are the homepage, services, barbers, and online booking.
 
-Ілюстративний кадр у `public/demo/barbershop-interior.webp` створено вбудованим ImageGen для демо. Перед публікацією заміни його на затверджене фото.
+The demo image at `public/demo/barbershop-interior.webp` was created with ImageGen. Replace it with an approved photo before launching the site.
 
 <details>
-<summary>Промпт для ілюстративного фото</summary>
+<summary>Demo image prompt</summary>
 
 Use case: photorealistic-natural. Asset type: hero photograph for a Ukrainian barbershop demo website. An unbranded, fictional barbershop interior with an old dark oxblood leather barber chair on the right side, warm amber pendant lights, tall mirror and dark oak, rich black shadows, a little cream brick wall, evening light, cinematic 35mm editorial photograph, natural textures and realistic perspective. Landscape 3:2, compose the chair well inside the right half and ensure the right crop works on a phone. No people, no text, no logos, no watermark.
+
 </details>
