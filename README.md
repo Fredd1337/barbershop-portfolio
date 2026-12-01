@@ -109,6 +109,14 @@ For barbers with linked calendars, the site checks Google Calendar events when s
 
 The site sends changes to Google after a booking is confirmed, rescheduled, or canceled. If delivery fails, the change stays in a queue. To retry automatically, configure a scheduler to send an HTTPS `POST /api/internal/calendar-sync` request every minute with the `Authorization: Bearer …` header set to `GOOGLE_CALENDAR_SYNC_SECRET`. Existing bookings start syncing the next time they are rescheduled. If Google is temporarily unavailable, a new booking with a linked barber requires another availability check.
 
+## Demo data and request limits
+
+This release is for demonstrations with synthetic data. Use fictitious names, phone numbers, email addresses, and calendar events. Use separate demo credentials and a private demo database. Keep only demo data required for the scenarios. Review and approve retention for real appointments before collecting customer data.
+
+PostgreSQL shares rate limits across application instances. The slot lookup allows 45 requests per minute per trusted IP, new bookings allow 8 per 15 minutes, and sign-in allows 20 per minute plus 8 attempts per account per 15 minutes. A successful sign-in resets the account counter. A shared limit applies when a trusted client IP is unavailable. Booking limits return HTTP 429 and a `Retry-After` header. The sign-in form shows when to try again.
+
+Cloudflare Workers preview uses `CF-Connecting-IP`. On a Node.js host, set `BOOKING_TRUSTED_IP_HEADER` only if the trusted edge replaces the configured header and direct access to the application is blocked. Limiter records use keyed hashes for IP addresses and email addresses. Expired records are removed in batches during requests. Staff sign-in logs store event outcomes. Keep request bodies, IP addresses, and private review URLs out of persistent access logs.
+
 ## Checks
 
 | Command                | What it does                                                        |

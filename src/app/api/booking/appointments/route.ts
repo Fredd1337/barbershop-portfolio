@@ -8,10 +8,15 @@ import {
   BookingError,
   bookingFailure,
   bookingJson,
+  bookingRateLimited,
 } from "../../../../features/booking/http";
+import { limitRequest } from "../../../../features/security/rate-limit";
 
 export async function POST(request: Request) {
   try {
+    const retryAfter = await limitRequest("booking-create", request.headers);
+    if (retryAfter !== null) return bookingRateLimited(retryAfter);
+
     const input = bookingInput.safeParse(
       await request.json().catch(() => null),
     );

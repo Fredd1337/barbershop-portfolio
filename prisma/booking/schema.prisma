@@ -305,3 +305,13 @@ model PublicIndexingSetting {
 
   @@map("public_indexing_settings")
 }
+
+model RequestRateLimit {
+  bucket    String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  attempts  Int
+
+  @@id([bucket, expiresAt])
+  @@index([expiresAt])
+  @@map("request_rate_limits")
+}

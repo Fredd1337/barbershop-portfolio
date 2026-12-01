@@ -6,13 +6,18 @@ import { bookingDatabase } from "../../../../features/booking/database";
 import {
   bookingFailure,
   bookingJson,
+  bookingRateLimited,
   BookingError,
 } from "../../../../features/booking/http";
+import { limitRequest } from "../../../../features/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
+    const retryAfter = await limitRequest("booking-slots", request.headers);
+    if (retryAfter !== null) return bookingRateLimited(retryAfter);
+
     const query = new URL(request.url).searchParams;
     const input = availabilityInput.safeParse({
       locationId: query.get("locationId"),

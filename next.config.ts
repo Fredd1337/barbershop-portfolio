@@ -5,6 +5,9 @@ const workersPreview = process.env.CABINET_CLOUDFLARE_PREVIEW === "1";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    deviceSizes: [640, 750, 828, 1080, 1200, 1320, 1920, 2048, 3840],
+  },
   // Resolve canonical and robots metadata in the initial HTML head.
   htmlLimitedBots: /.*/,
   ...(workersPreview && {

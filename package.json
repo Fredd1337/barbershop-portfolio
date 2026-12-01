@@ -31,7 +31,7 @@
     "db:seed:local": "node scripts/booking-local.mjs dev prisma db execute --config prisma.booking.config.ts --file prisma/booking/seed.sql",
     "demo": "node scripts/booking-local.mjs dev npm run dev --",
     "test": "vitest run",
-    "test:booking:integration": "node scripts/booking-local.mjs test vitest run src/features/booking/appointments.integration.test.ts",
+    "test:booking:integration": "node scripts/booking-local.mjs test vitest run src/features/booking/appointments.integration.test.ts src/features/security/rate-limit.integration.test.ts",
     "db:migrate:test": "node scripts/booking-local.mjs test prisma migrate deploy --config prisma.booking.config.ts",
     "db:seed:admin": "node scripts/booking-local.mjs dev node scripts/seed-booking-staff.mjs",
     "db:seed:barber": "node scripts/booking-local.mjs dev node scripts/seed-booking-staff.mjs barber"

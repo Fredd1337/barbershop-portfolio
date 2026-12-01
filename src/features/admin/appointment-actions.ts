@@ -52,7 +52,8 @@ export async function addAppointment(
     appointment = await createBooking(bookingDatabase(), input.data);
   } catch (error) {
     if (error instanceof BookingError) return { error: error.message };
-    throw error;
+    console.error("Staff appointment creation unavailable.");
+    return { error: "Не вдалося створити запис. Спробуй ще раз." };
   }
   scheduleCalendarDelivery(appointment.id);
   showAppointment(appointment.id);

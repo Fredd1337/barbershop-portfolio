@@ -10,6 +10,7 @@ function createAdminAuth(baseURL: string, secret: string) {
     appName: business.name,
     baseURL,
     secret,
+    logger: { disabled: true },
     database: prismaAdapter(bookingDatabase(), { provider: "postgresql" }),
     emailAndPassword: { enabled: true, disableSignUp: true },
     user: {
@@ -28,6 +29,7 @@ function createAdminAuth(baseURL: string, secret: string) {
     },
     advanced: {
       cookiePrefix: "barbershop",
+      defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
       useSecureCookies: new URL(baseURL).protocol === "https:",
     },
     plugins: [nextCookies()],
