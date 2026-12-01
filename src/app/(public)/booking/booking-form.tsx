@@ -5,11 +5,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ClipboardEvent,
   type FormEvent,
 } from "react";
 import { z } from "zod";
-import { bookingContact } from "../../../features/booking/contact";
+import { publicBookingContact } from "../../../features/booking/contact";
 import {
   getSavedContact,
   getServerContact,
@@ -24,8 +23,10 @@ import { formatDuration } from "../../../features/booking/duration";
 
 type NamedOption = { id: number; name: string };
 type Props = {
-  location: NamedOption & { timeZone: string; barbers: NamedOption[] };
-  services: NamedOption[];
+  location: NamedOption & {
+    timeZone: string;
+    barbers: (NamedOption & { services: NamedOption[] })[];
+  };
   serviceId: number;
   barberId: number;
   minDate: string;
@@ -47,23 +48,6 @@ type Confirmation = {
   serviceName: string;
 };
 type Notice = { text: string; conflict?: boolean };
-const phonePrefix = "+380";
-const localPhoneLength = 9;
-const phoneError = "Введіть 9 цифр номера після +380.";
-const publicBookingContact = bookingContact.extend({
-  phone: z
-    .string()
-    .regex(/^\d{9}$/, phoneError)
-    .transform((digits) => phonePrefix + digits),
-});
-
-function phoneDigits(value: string) {
-  return value
-    .replace(/\D/g, "")
-    .replace(/^(?:380|0)(?=\d{9,}$)/, "")
-    .slice(0, localPhoneLength);
-}
-
 const contactFields = [
   {
     name: "name",
@@ -77,9 +61,9 @@ const contactFields = [
     name: "phone",
     label: "Телефон",
     type: "tel",
-    autoComplete: "tel-national",
-    inputMode: "numeric",
-    maxLength: localPhoneLength,
+    autoComplete: "tel",
+    placeholder: "+380",
+    maxLength: 40,
     required: true,
   },
   {
@@ -94,9 +78,13 @@ type Contact = Record<(typeof contactFields)[number]["name"], string>;
 type BookingErrors = Partial<Record<keyof Contact | "startsAt", string>>;
 const errorClass = `${styles.feedback} mt-1 rounded border-s-2 px-3 py-2 text-sm`;
 
-async function loadSlots(query: Query): Promise<Availability> {
+async function loadSlots(
+  query: Query,
+  signal?: AbortSignal,
+): Promise<Availability> {
   const response = await fetch(
     `/api/booking/slots?${new URLSearchParams(query)}`,
+    { signal },
   );
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
@@ -124,12 +112,18 @@ async function loadSlots(query: Query): Promise<Availability> {
 
 export function BookingForm({
   location,
-  services,
   serviceId,
   barberId,
   minDate,
   maxDate,
 }: Props) {
+  const [selectedBarber, setSelectedBarber] = useState(
+    () =>
+      location.barbers.find(({ id }) => id === barberId) ?? location.barbers[0],
+  );
+  const [selectedService, setSelectedService] = useState(serviceId);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const services = selectedBarber.services;
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [contact, setContact] = useState<Contact>({
@@ -147,6 +141,7 @@ export function BookingForm({
   const [startsAt, setStartsAt] = useState("");
   const [pending, setPending] = useState<"search" | "booking" | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const activeSearch = useRef<AbortController | null>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const time = new Intl.DateTimeFormat("uk-UA", {
@@ -171,28 +166,30 @@ export function BookingForm({
     else if (notice?.conflict) feedback.current?.focus();
   }, [confirmation, notice]);
 
-  function clearAvailability() {
+  useEffect(() => () => activeSearch.current?.abort(), []);
+
+  async function search(date: string, barber: number, service: number) {
+    activeSearch.current?.abort();
+    setSelectedDate(date);
+    const request = new AbortController();
+    activeSearch.current = request;
+    const query = {
+      locationId: String(location.id),
+      serviceId: String(service),
+      date,
+      barberId: String(barber),
+    };
+
     setAvailability(null);
     setStartsAt("");
     setErrors({});
     setNotice(null);
-  }
-
-  async function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const query = {
-      locationId: String(location.id),
-      serviceId: String(data.get("serviceId")),
-      date: String(data.get("date")),
-      barberId: String(data.get("barberId")),
-    };
-
-    clearAvailability();
     setPending("search");
     try {
-      setAvailability(await loadSlots(query));
+      const result = await loadSlots(query, request.signal);
+      if (!request.signal.aborted) setAvailability(result);
     } catch (error) {
+      if (request.signal.aborted) return;
       setNotice({
         text:
           error instanceof Error && !(error instanceof TypeError)
@@ -200,21 +197,20 @@ export function BookingForm({
             : "Не вдалося отримати вільний час. Спробуй ще раз.",
       });
     } finally {
-      setPending(null);
+      if (!request.signal.aborted) {
+        activeSearch.current = null;
+        setPending(null);
+      }
     }
   }
 
   function fillSavedContact() {
     if (!saved) return;
     try {
-      const result = bookingContact.safeParse(JSON.parse(saved));
+      const result = publicBookingContact.safeParse(JSON.parse(saved));
       if (result.success) {
-        const phone = /^\+380(\d{9})$/.exec(result.data.phone)?.[1] ?? "";
-        setContact({ ...result.data, phone, email: result.data.email ?? "" });
-        setErrors((current) => ({
-          startsAt: current.startsAt,
-          phone: phone ? undefined : phoneError,
-        }));
+        setContact({ ...result.data, email: result.data.email ?? "" });
+        setErrors((current) => ({ startsAt: current.startsAt }));
         setRemember(true);
       }
     } catch {
@@ -226,29 +222,6 @@ export function BookingForm({
     setContact((current) => ({ ...current, [name]: value }));
     if (errors[name])
       setErrors((current) => ({ ...current, [name]: undefined }));
-  }
-
-  function pastePhone(event: ClipboardEvent<HTMLInputElement>) {
-    event.preventDefault();
-    const pasted = event.clipboardData.getData("text").trim();
-    if (pasted.startsWith("+") && !pasted.startsWith(phonePrefix)) {
-      setErrors((current) => ({ ...current, phone: phoneError }));
-      return;
-    }
-    const digits = phoneDigits(pasted);
-    if (!digits) return;
-    const { value, selectionStart, selectionEnd } = event.currentTarget;
-    const start = selectionStart ?? value.length;
-    const end = selectionEnd ?? value.length;
-    updateContact(
-      "phone",
-      digits.length === localPhoneLength
-        ? digits
-        : (value.slice(0, start) + digits + value.slice(end)).slice(
-            0,
-            localPhoneLength,
-          ),
-    );
   }
 
   async function book(event: FormEvent<HTMLFormElement>) {
@@ -376,50 +349,91 @@ export function BookingForm({
 
   return (
     <div className="grid gap-6">
-      <form onSubmit={search} className={styles.panel}>
-        <fieldset disabled={pending !== null} className="grid min-w-0 gap-4">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!pending)
+            void search(
+              selectedDate ?? minDate,
+              selectedBarber.id,
+              selectedService,
+            );
+        }}
+        className={styles.panel}
+      >
+        <fieldset
+          disabled={pending === "booking"}
+          className="grid min-w-0 gap-4"
+        >
           <legend className={styles.legend}>Майстер, послуга і дата</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <CabinetSelect
               label="Майстер"
               name="barberId"
               testId="booking-barber"
-              defaultValue={String(barberId)}
+              singleLine
+              defaultValue={String(selectedBarber.id)}
               options={location.barbers.map(({ id, name }) => ({
                 value: String(id),
                 label: name,
               }))}
-              onValueChange={clearAvailability}
+              onValueChange={(value) => {
+                const barber = location.barbers.find(
+                  ({ id }) => id === Number(value),
+                );
+                if (!barber) return;
+                const service = barber.services.some(
+                  ({ id }) => id === selectedService,
+                )
+                  ? selectedService
+                  : barber.services[0].id;
+                setSelectedBarber(barber);
+                setSelectedService(service);
+                if (selectedDate) void search(selectedDate, barber.id, service);
+              }}
             />
             <CabinetSelect
+              key={selectedBarber.id}
               label="Послуга"
               name="serviceId"
               testId="booking-service"
-              defaultValue={String(serviceId)}
+              singleLine
+              defaultValue={String(selectedService)}
               options={services.map(({ id, name }) => ({
                 value: String(id),
                 label: name,
               }))}
-              onValueChange={clearAvailability}
+              onValueChange={(value) => {
+                const service = Number(value);
+                setSelectedService(service);
+                if (selectedDate)
+                  void search(selectedDate, selectedBarber.id, service);
+              }}
             />
           </div>
           <DatePicker
             name="date"
             testId="booking-date"
+            inline
             today={minDate}
             defaultValue={minDate}
             minDate={minDate}
             maxDate={maxDate}
-            onValueChange={clearAvailability}
+            onDateSelect={(date) =>
+              void search(date, selectedBarber.id, selectedService)
+            }
           />
-          <button
-            className={`site-button ${styles.submit} disabled:opacity-60`}
-            type="submit"
-          >
-            {pending === "search"
-              ? "Шукаємо вільний час…"
-              : "Знайти вільний час"}
-          </button>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <button
+              className="site-text-link min-h-11 text-start text-sm"
+              type="submit"
+            >
+              Знайти вільний час
+            </button>
+            <p role="status">
+              {pending === "search" && "Шукаємо вільний час…"}
+            </p>
+          </div>
         </fieldset>
       </form>
 
@@ -530,42 +544,20 @@ export function BookingForm({
                   >
                     {label}
                   </label>
-                  <div className="relative">
-                    {name === "phone" && (
-                      <span className={styles.phonePrefix} aria-hidden="true">
-                        {phonePrefix}
-                      </span>
-                    )}
-                    <input
-                      {...attributes}
-                      id={`booking-${name}`}
-                      className={controls.field}
-                      name={name}
-                      value={contact[name]}
-                      aria-invalid={errors[name] ? true : undefined}
-                      aria-describedby={
-                        errors[name]
-                          ? `booking-${name}-error`
-                          : name === "phone"
-                            ? "booking-phone-hint"
-                            : undefined
-                      }
-                      onChange={(event) =>
-                        updateContact(
-                          name,
-                          name === "phone"
-                            ? phoneDigits(event.target.value)
-                            : event.target.value,
-                        )
-                      }
-                      onPaste={name === "phone" ? pastePhone : undefined}
-                    />
-                  </div>
-                  {name === "phone" && (
-                    <span className="sr-only" id="booking-phone-hint">
-                      {phoneError}
-                    </span>
-                  )}
+                  <input
+                    {...attributes}
+                    id={`booking-${name}`}
+                    className={controls.field}
+                    name={name}
+                    value={contact[name]}
+                    aria-invalid={errors[name] ? true : undefined}
+                    aria-describedby={
+                      errors[name] ? `booking-${name}-error` : undefined
+                    }
+                    onChange={(event) =>
+                      updateContact(name, event.target.value)
+                    }
+                  />
                   {errors[name] && (
                     <p
                       className={errorClass}

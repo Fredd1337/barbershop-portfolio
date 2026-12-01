@@ -1,3 +1,4 @@
+import { isStaffRequestOrigin } from "../../../../../features/admin/auth";
 import { decodePhoto } from "../../../../../lib/image-upload";
 import { webpResponse } from "../../../../../lib/photos";
 import {
@@ -43,6 +44,9 @@ export async function PUT(request: Request, context: Context) {
       { status: 404 },
     );
   }
+  if (!isStaffRequestOrigin(request)) {
+    return new Response(null, { status: 403 });
+  }
   const db = bookingDatabase();
   if (!(await db.barber.findUnique({ where: { id }, select: { id: true } }))) {
     return Response.json({ error: "Майстра не знайдено." }, { status: 404 });
@@ -59,13 +63,16 @@ export async function PUT(request: Request, context: Context) {
   return new Response(null, { status: 204 });
 }
 
-export async function DELETE(_request: Request, context: Context) {
+export async function DELETE(request: Request, context: Context) {
   const id = await getBarberId(context);
   if (!id || !canManageBarberPhoto(await getStaffAccess(), id)) {
     return Response.json(
       { error: "Профіль майстра недоступний." },
       { status: 404 },
     );
+  }
+  if (!isStaffRequestOrigin(request)) {
+    return new Response(null, { status: 403 });
   }
   await bookingDatabase().barberPhoto.deleteMany({ where: { barberId: id } });
   return new Response(null, { status: 204 });

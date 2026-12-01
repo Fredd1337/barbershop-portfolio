@@ -125,6 +125,7 @@ export async function rescheduleBooking(
         id: true,
         locationId: true,
         serviceId: true,
+        barberId: true,
         startsAt: true,
         durationMinutes: true,
         status: true,

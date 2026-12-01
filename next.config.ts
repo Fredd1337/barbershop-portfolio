@@ -4,6 +4,9 @@ import { privatePaths } from "./src/features/public-site/seo";
 const workersPreview = process.env.CABINET_CLOUDFLARE_PREVIEW === "1";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // Resolve canonical and robots metadata in the initial HTML head.
+  htmlLimitedBots: /.*/,
   ...(workersPreview && {
     env: { CABINET_CLOUDFLARE_PREVIEW: "1" },
     outputFileTracingExcludes: {
@@ -18,10 +21,28 @@ const nextConfig: NextConfig = {
     },
   }),
   async headers() {
-    return privatePaths.map((path) => ({
-      source: `${path.replace(/\/$/, "")}/:path*`,
-      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-    }));
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+          },
+        ],
+      },
+      ...privatePaths.map((path) => ({
+        source: `${path.replace(/\/$/, "")}/:path*`,
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
+    ];
   },
 };
 

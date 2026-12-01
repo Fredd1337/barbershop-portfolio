@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
-import { privatePaths, publicSiteConfig } from "../features/public-site/seo";
+import { getPublicIndexingConfig } from "../features/public-site/indexing";
 
-export default function robots(): MetadataRoute.Robots {
-  const { base, indexable } = publicSiteConfig();
-  if (!base || !indexable) {
+export const dynamic = "force-dynamic";
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const { base, canIndex, indexable } = await getPublicIndexingConfig();
+  if (!base || !canIndex) {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
 
   return {
-    rules: { userAgent: "*", allow: "/", disallow: [...privatePaths] },
-    sitemap: new URL("/sitemap.xml", base).href,
+    rules: { userAgent: "*", allow: "/" },
+    ...(indexable && { sitemap: new URL("/sitemap.xml", base).href }),
   };
 }

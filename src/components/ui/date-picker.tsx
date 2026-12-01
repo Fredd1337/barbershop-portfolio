@@ -67,7 +67,9 @@ export function DatePicker({
   maxDate = "9999-12-31",
   defaultValue = "",
   onValueChange,
+  onDateSelect,
   overlay = false,
+  inline = false,
   testId,
 }: {
   name?: string;
@@ -77,7 +79,9 @@ export function DatePicker({
   maxDate?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  onDateSelect?: (value: string) => void;
   overlay?: boolean;
+  inline?: boolean;
   testId?: string;
 }) {
   const id = useId();
@@ -90,10 +94,10 @@ export function DatePicker({
   const focusDay = useRef(false);
 
   useEffect(() => {
-    if (!open || !focusDay.current) return;
+    if ((!open && !inline) || !focusDay.current) return;
     activeDay.current?.focus();
     focusDay.current = false;
-  }, [open, cursor]);
+  }, [open, inline, cursor]);
 
   useEffect(() => {
     if (!open) return;
@@ -188,12 +192,17 @@ export function DatePicker({
         ref={trigger}
         data-testid={testId}
         className={`${styles.trigger} ${styles.dateTrigger}`}
-        aria-expanded={open}
-        aria-controls={open ? `${id}-calendar` : undefined}
+        aria-expanded={inline ? undefined : open}
+        aria-controls={inline || open ? `${id}-calendar` : undefined}
         aria-labelledby={`${id}-label ${id}-value`}
         onClick={() => {
-          if (open) close();
-          else {
+          if (inline) {
+            const selected = value || today;
+            if (cursor === selected) activeDay.current?.focus();
+            else setDay(selected, true);
+          } else if (open) {
+            close();
+          } else {
             setCursor(value || today);
             focusDay.current = true;
             setOpen(true);
@@ -210,15 +219,15 @@ export function DatePicker({
                 {shortDateLabel.format(utcDate(value))}
               </span>
             </>
-          ) : value ? (
-            dateLabel.format(utcDate(value))
+          ) : value || inline ? (
+            dateLabel.format(utcDate(value || today))
           ) : (
             "Обрати дату"
           )}
         </span>
         <span className={styles.calendarIcon} aria-hidden="true" />
       </button>
-      {open && (
+      {(inline || open) && (
         <div
           className={
             overlay
@@ -291,12 +300,14 @@ export function DatePicker({
                           disabled={iso < minDate || iso > maxDate}
                           tabIndex={iso === cursor ? 0 : -1}
                           ref={iso === cursor ? activeDay : undefined}
+                          onFocus={() => setCursor(iso)}
                           onClick={() => {
                             if (iso !== value) {
                               setValue(iso);
                               onValueChange?.(iso);
                             }
-                            close();
+                            onDateSelect?.(iso);
+                            if (!inline) close();
                           }}
                         >
                           {number}

@@ -66,6 +66,18 @@ export default async function StaffLayout({
               >
                 Відгуки
               </Link>
+              <Link
+                className="inline-flex min-h-11 items-center"
+                href="/admin/contacts"
+              >
+                Контакти
+              </Link>
+              <Link
+                className="inline-flex min-h-11 items-center"
+                href="/admin/seo"
+              >
+                SEO
+              </Link>
             </>
           )}
         </nav>

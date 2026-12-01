@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   formatServicePrice,
+  serviceDetailsPath,
   type getPublicServices,
 } from "../../features/booking/public-catalog";
 
@@ -9,19 +10,27 @@ type Services = Awaited<ReturnType<typeof getPublicServices>>;
 export function ServiceMenu({
   services,
   descriptions = false,
+  previewCount = services.length,
 }: {
   services: Services;
   descriptions?: boolean;
+  previewCount?: number;
 }) {
   if (!services.length) return <p>Зараз немає доступних послуг.</p>;
 
   return (
     <ul className="service-menu" aria-label="Доступні послуги">
-      {services.map((service) => (
-        <li key={service.id}>
+      {services.map((service, index) => (
+        <li
+          key={service.id}
+          className={index >= previewCount ? "service-menu__extra" : undefined}
+        >
           <Link
             className="service-menu__entry"
-            href={`/booking?serviceId=${service.id}`}
+            href={
+              (descriptions && serviceDetailsPath(service)) ||
+              `/booking?serviceId=${service.id}`
+            }
           >
             <span className="service-menu__copy">
               <span className="service-menu__name">{service.name}</span>

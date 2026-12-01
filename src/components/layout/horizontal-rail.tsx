@@ -23,13 +23,17 @@ export function HorizontalRail({
     function update() {
       if (!element) return;
       const { scrollLeft, clientWidth, scrollWidth } = element;
-      setEdges({
-        start: scrollLeft <= 1,
-        end: scrollLeft + clientWidth >= scrollWidth - 1,
-      });
+      const start = scrollLeft <= 1;
+      const end = scrollLeft + clientWidth >= scrollWidth - 1;
+      setEdges((current) =>
+        current.start === start && current.end === end
+          ? current
+          : { start, end },
+      );
     }
     const resize = new ResizeObserver(update);
     resize.observe(element);
+    if (element.firstElementChild) resize.observe(element.firstElementChild);
     element.addEventListener("scroll", update, { passive: true });
     return () => {
       resize.disconnect();
@@ -63,6 +67,12 @@ export function HorizontalRail({
         role="region"
         aria-label={label}
         className="site-rail__scroll"
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget || !overflow) return;
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          move(event.key === "ArrowLeft" ? -1 : 1);
+        }}
       >
         {children}
       </div>

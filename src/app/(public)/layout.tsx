@@ -4,11 +4,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PublicHeader } from "../../components/layout/public-header";
 import "./public.css";
+import { getPublicContacts } from "../../features/public-site/contacts";
 import { business } from "../../features/public-site/business";
 
 export const viewport: Viewport = { viewportFit: "cover" };
 
-export default function PublicLayout({ children }: { children: ReactNode }) {
+export default async function PublicLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const contacts = await getPublicContacts();
+
   return (
     <div className={`site-shell ${urbanTheme}`}>
       <a className="site-skip" href="#site-content">
@@ -24,11 +31,11 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             {business.name}
           </Link>
           <a
-            href={business.instagram.url}
-            aria-label={`Instagram ${business.instagram.handle}`}
+            href={contacts.instagramUrl}
+            aria-label={`Instagram ${contacts.instagramLabel}`}
           >
             <span className="site-footer__instagram-label">Instagram</span>
-            {business.instagram.handle}
+            {contacts.instagramLabel}
           </a>
           <Link href="/#contacts">Контакти</Link>
         </div>

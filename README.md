@@ -74,7 +74,7 @@ To test the barber role after seeding the demo catalog, run `npm run db:seed:bar
 
 To open the demo on a phone connected to the same Wi-Fi network, run `npm run demo -- --hostname 0.0.0.0` and open `http://<laptop-ip>:3000/booking`. To sign in to the staff dashboard on a phone, set `BOOKING_AUTH_URL` to the same origin (`http://<laptop-ip>:3000`) when starting the server. Use a trusted local network and demo data only.
 
-Booking migrations live in `prisma/booking/migrations`. Each location determines its time zone. Working hours are stored as local minutes from midnight, while exceptions and appointments are stored as timestamps. Active barbers at a location share its services. The services page sets the default duration. Staff can override it for a barber in the service durations section of their profile. Clearing an override restores the default, and new appointments use the selected barber's duration. Each appointment records the price, currency, and duration at the time of booking. Staff can deactivate barbers, services, and locations. Foreign keys prevent deletion of related rows that would break appointment history.
+Booking migrations live in `prisma/booking/migrations`. Each location determines its time zone. Working hours are stored as local minutes from midnight, while exceptions and appointments are stored as timestamps. Active barbers offer active services by default. An administrator can disable individual services or override their duration under «Налаштувати послуги» in each barber profile. Clearing a duration override restores the default. Existing bookings can still be moved with their original barber and retain their duration. Each appointment records the price, currency, and duration at the time of booking. Staff can deactivate barbers, services, and locations. Foreign keys prevent deletion of related rows that would break appointment history.
 
 Booking tables use numeric IDs. If you created your local database with the old UUID schema, the command below deletes its data and applies the current schema. Then rerun the demo seed and admin account setup commands.
 
@@ -89,6 +89,10 @@ Administrators can open the profile photo editor on the [barbers page](http://lo
 ## Homepage gallery
 
 In the [staff gallery](http://localhost:3000/admin/gallery), administrators can upload several JPG, PNG, or WebP images up to 8 MB each. Photos appear on the homepage after upload. Administrators can add a short description or delete a photo.
+
+## Public contact details
+
+Administrators can edit the address, map link, phone, opening hours, and Instagram profile in [Contacts](http://localhost:3000/admin/contacts). The site preserves line breaks in addresses and opening hours and uses the formatted phone number to generate the call link.
 
 ## Post-appointment reviews
 
@@ -139,12 +143,18 @@ The hosting notes document the commands and results for both local and cloud dem
 
 ## Search indexing
 
-The local demo and preview are excluded from search indexing by default. After replacing the demo content in R01, set these variables when building and running the production site.
+Administrators can open [SEO](http://localhost:3000/admin/seo) to edit a public page’s title and description. Empty fields restore the built-in values. The first gallery photo is used for social previews when a public URL is configured. The indexable homepage adds structured data from the public contact details. It includes opening times when the hours field uses the daily format shown by default.
+
+Next.js renders the public catalog, barber profiles, and approved reviews on the server. Each catalog item with a saved description has a crawlable detail page with a booking link. Titles, descriptions, canonicals, and robots metadata are delivered in the initial HTML head.
+
+The local demo and Cloudflare preview keep indexing disabled. After replacing the demo content in R01, set these variables when building and running the production site.
 
 - `PUBLIC_SITE_URL` is the canonical HTTPS address at the domain root.
-- `PUBLIC_SITE_INDEXABLE=true` allows search engines to index public pages.
+- `PUBLIC_SITE_INDEXABLE=true` sets the initial indexing preference. Once an administrator saves the **Дозволити індексацію в пошукових системах** setting in SEO, that saved preference takes precedence. It takes effect on the HTTPS production site without a redeploy.
 
-`/robots.txt` and `/sitemap.xml` use these settings. The pages listed for indexing are the homepage, services, barbers, and online booking.
+`/robots.txt` and `/sitemap.xml` use these settings. The sitemap contains absolute canonical URLs for the homepage, services with published descriptions, the catalog, barbers, booking, and reviews once approved reviews exist. Staff and private review pages send `X-Robots-Tag: noindex, nofollow`. The production robots file lets crawlers read that directive. With indexing disabled, public pages also send `noindex` in their metadata and the sitemap lists no URLs. Search engines apply the change when they recrawl.
+
+On the production host, redirect HTTP and alternate hostnames to the canonical HTTPS origin. Verify the domain in Google Search Console, submit `/sitemap.xml`, and use URL Inspection to check the homepage, catalog, and a service detail page. Use the Rich Results Test to check the homepage business markup and review Core Web Vitals once field data is available. Keep the verified Google Business Profile’s website, address, phone, and hours aligned with the site.
 
 The demo image at `public/demo/barbershop-interior.webp` was created with ImageGen. Replace it with an approved photo before launching the site.
 

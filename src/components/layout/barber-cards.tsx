@@ -8,10 +8,12 @@ type Barbers = Awaited<ReturnType<typeof getPublicBarbers>>;
 
 export function BarberCards({
   barbers,
+  serviceIds,
   heading: Heading = "h2",
   rail = false,
 }: {
   barbers: Barbers;
+  serviceIds: number[];
   heading?: "h2" | "h3";
   rail?: boolean;
 }) {
@@ -24,34 +26,45 @@ export function BarberCards({
       }
       aria-label="Доступні майстри"
     >
-      {barbers.map((barber) => (
-        <li key={barber.id} className="site-card barber-card">
-          {barber.photo && (
-            <PublicPhoto
-              key={barber.photo.updatedAt.getTime()}
-              src={barberPhotoUrl(barber.id, barber.photo.updatedAt)}
-              alt={`Фото майстра ${barber.name}`}
-              width={112}
-              height={140}
-              className="barber-card__photo"
-            />
-          )}
-          <div className="barber-card__body">
-            <Heading>{barber.name}</Heading>
-            {barber.bio &&
-              barber.bio !==
-                "Демонстраційний профіль майстра, доступного для запису на стрижку." && (
-                <p className="site-muted">{barber.bio}</p>
+      {barbers.map((barber) => {
+        const excluded = new Set(
+          barber.disabledServices.map(({ serviceId }) => serviceId),
+        );
+        const bookable = serviceIds.some((id) => !excluded.has(id));
+        return (
+          <li key={barber.id} className="site-card barber-card">
+            <div className="barber-card__profile">
+              {barber.photo && (
+                <PublicPhoto
+                  key={barber.photo.updatedAt.getTime()}
+                  src={barberPhotoUrl(barber.id, barber.photo.updatedAt)}
+                  alt={`Фото майстра ${barber.name}`}
+                  width={112}
+                  height={140}
+                  className="barber-card__photo"
+                />
               )}
-            <Link
-              className="site-button"
-              href={`/booking?barberId=${barber.id}`}
-            >
-              Записатися до майстра
-            </Link>
-          </div>
-        </li>
-      ))}
+              <div className="barber-card__body">
+                <Heading id={`barber-name-${barber.id}`}>{barber.name}</Heading>
+                {barber.bio && <p className="site-muted">{barber.bio}</p>}
+              </div>
+            </div>
+            {bookable ? (
+              <Link
+                className="site-text-link barber-card__booking"
+                href={`/booking?barberId=${barber.id}`}
+                aria-describedby={`barber-name-${barber.id}`}
+              >
+                Записатися до майстра <span aria-hidden="true">→</span>
+              </Link>
+            ) : (
+              <p className="site-muted barber-card__unavailable">
+                Онлайн-запис недоступний
+              </p>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 

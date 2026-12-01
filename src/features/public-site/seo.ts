@@ -2,45 +2,49 @@ import type { Metadata } from "next";
 import { business } from "./business";
 
 const siteName = business.name;
-const pages = {
+export const publicPageDefaults = {
   "/": {
+    label: "Головна",
     title: `${siteName} · Барбершоп у Харкові`,
     description: `Чоловічі та жіночі стрижки у Харкові. Послуги, ціни та онлайн-запис у ${siteName}.`,
   },
   "/services": {
-    title: `Послуги та ціни | ${siteName}`,
-    description:
-      "Переглянь описи послуг барбершопу, ціни та тривалість перед записом.",
+    label: "Послуги та ціни",
+    title: `Ціни на стрижки в Харкові | ${siteName}`,
+    description: `Прайс ${siteName} у Харкові. Порівняй ціни й тривалість стрижок, догляду за бородою та укладок.`,
   },
   "/barbers": {
-    title: `Майстри | ${siteName}`,
-    description:
-      "Познайомся з майстрами барбершопу й обери, до кого записатися.",
+    label: "Майстри",
+    title: `Майстри барбершопу в Харкові | ${siteName}`,
+    description: `Познайомся з майстрами ${siteName} у Харкові, переглянь їхні профілі та обери, до кого записатися.`,
   },
   "/reviews": {
+    label: "Відгуки клієнтів",
     title: `Відгуки клієнтів | ${siteName}`,
     description:
       "Відгуки клієнтів після відвідування барбершопу, оцінки та послуги.",
   },
   "/booking": {
-    title: `Онлайн-запис | ${siteName}`,
-    description:
-      "Вибери послугу, майстра та вільний час і підтвердь запис без акаунта.",
+    label: "Онлайн-запис",
+    title: `Запис до барбера в Харкові | ${siteName}`,
+    description: `Онлайн-запис у ${siteName} в Харкові. Обери послугу, майстра й вільний час.`,
   },
 } as const;
 
-type PublicPath = keyof typeof pages;
+export type PublicPath = keyof typeof publicPageDefaults;
 
-export const publicPaths = Object.keys(pages) as PublicPath[];
+export const publicPaths = Object.keys(publicPageDefaults) as PublicPath[];
 export const privatePaths = [
   "/admin",
-  "/api",
+  "/api/booking",
+  "/api/internal",
+  "/api/hosting-check",
   "/hosting-check",
   "/review/",
   "/review-invite",
 ] as const;
 
-export function publicSiteConfig() {
+export function publicSiteConfig(savedPreference?: boolean | null) {
   let base: URL | null = null;
   const configured = process.env.PUBLIC_SITE_URL;
 
@@ -62,22 +66,53 @@ export function publicSiteConfig() {
     }
   }
 
+  const canIndex =
+    base !== null &&
+    process.env.NODE_ENV === "production" &&
+    process.env.CABINET_CLOUDFLARE_PREVIEW !== "1";
+  const indexingEnabled =
+    savedPreference ?? process.env.PUBLIC_SITE_INDEXABLE === "true";
+
   return {
     base,
-    indexable:
-      base !== null &&
-      process.env.NODE_ENV === "production" &&
-      process.env.PUBLIC_SITE_INDEXABLE === "true",
+    canIndex,
+    indexingEnabled,
+    indexable: canIndex && indexingEnabled,
   };
 }
 
-export function publicUrl(path: PublicPath, base: URL) {
+type PagePath = PublicPath | `/services/${number}`;
+
+export function publicUrl(path: PagePath, base: URL) {
   return path === "/" ? base.origin : new URL(path, base).href;
 }
 
-export function publicMetadata(path: PublicPath): Metadata {
-  const { title, description } = pages[path];
-  const { base, indexable } = publicSiteConfig();
+type SocialImage = { url: string; width: number; height: number; alt?: string };
+
+export function publicMetadata(
+  path: PublicPath,
+  custom?: { title: string | null; description: string | null } | null,
+  photo?: SocialImage,
+  config = publicSiteConfig(),
+): Metadata {
+  const defaults = publicPageDefaults[path];
+  return buildPublicMetadata(
+    path,
+    {
+      title: custom?.title ?? defaults.title,
+      description: custom?.description ?? defaults.description,
+    },
+    photo,
+    config,
+  );
+}
+
+export function buildPublicMetadata(
+  path: PagePath,
+  { title, description }: { title: string; description: string },
+  photo?: SocialImage,
+  { base, indexable } = publicSiteConfig(),
+): Metadata {
   const url = base ? publicUrl(path, base) : undefined;
 
   return {
@@ -91,17 +126,11 @@ export function publicMetadata(path: PublicPath): Metadata {
       siteName,
       title,
       description,
-      ...(base && {
-        url,
-        images: [
-          {
-            url: new URL("/demo/barbershop-interior.webp", base),
-            width: 1536,
-            height: 1024,
-            alt: "Барберське крісло біля дзеркала",
-          },
-        ],
-      }),
+      ...(url && { url }),
+      ...(base &&
+        photo && {
+          images: [{ ...photo, url: new URL(photo.url, base) }],
+        }),
     },
   };
 }

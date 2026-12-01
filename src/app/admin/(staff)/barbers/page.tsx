@@ -125,7 +125,7 @@ export default async function BarbersPage() {
                 className="inline-flex min-h-11 items-center underline"
                 href={`/admin/barbers/${barber.id}/durations`}
               >
-                Тривалість послуг
+                Налаштувати послуги
               </Link>
             </div>
           </details>

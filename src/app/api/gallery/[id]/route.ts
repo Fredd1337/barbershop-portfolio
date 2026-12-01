@@ -1,3 +1,4 @@
+import { isStaffRequestOrigin } from "../../../../features/admin/auth";
 import { revalidatePath } from "next/cache";
 import { getStaffAccess } from "../../../../features/admin/access";
 import { bookingId } from "../../../../features/booking/availability";
@@ -17,12 +18,15 @@ export async function GET(_request: Request, { params }: Context) {
     : new Response(null, { status: 404 });
 }
 
-export async function DELETE(_request: Request, { params }: Context) {
+export async function DELETE(request: Request, { params }: Context) {
   if ((await getStaffAccess())?.role !== "ADMIN") {
     return Response.json(
       { error: "Керування галереєю доступне адміністратору." },
       { status: 403 },
     );
+  }
+  if (!isStaffRequestOrigin(request)) {
+    return new Response(null, { status: 403 });
   }
   const id = bookingId.safeParse((await params).id);
   if (!id.success) return new Response(null, { status: 404 });

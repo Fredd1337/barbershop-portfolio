@@ -260,6 +260,79 @@ describe.skipIf(process.env.BOOKING_INTEGRATION !== "1")(
       });
     });
 
+    it("excludes disabled services from new bookings and keeps existing bookings movable", async () => {
+      const { locationId, barberId, secondBarberId, serviceId } = fixture;
+      const date = "2026-12-14";
+      const pair = { barberId, serviceId };
+      const secondPair = { barberId: secondBarberId, serviceId };
+      const input = bookingInput.parse({
+        ...pair,
+        locationId,
+        date,
+        startsAt: `${date}T08:00:00Z`,
+        name: "Customer with an existing service",
+        phone: phones[0],
+      });
+      const booked = await createBooking(db(), input, clock);
+      try {
+        await db().barberServiceExclusion.create({ data: pair });
+
+        await expect(
+          getAvailability(db(), input, clock()),
+        ).rejects.toMatchObject({
+          code: "SERVICE_UNAVAILABLE",
+        });
+        const available = await getAvailability(
+          db(),
+          { ...input, barberId: undefined },
+          clock(),
+        );
+        expect(available.slots.length).toBeGreaterThan(0);
+        expect(
+          available.slots.every(({ barber }) => barber.id === secondBarberId),
+        ).toBe(true);
+        await expect(
+          createBooking(
+            db(),
+            { ...input, startsAt: `${date}T09:00:00Z` },
+            clock,
+          ),
+        ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+
+        const move = { date, startsAt: `${date}T09:00:00Z` };
+        await db().barberServiceExclusion.create({ data: secondPair });
+        await expect(
+          rescheduleBooking(
+            db(),
+            booked.id,
+            { ...move, barberId: secondBarberId },
+            { clock },
+          ),
+        ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+        await rescheduleBooking(
+          db(),
+          booked.id,
+          { ...move, barberId },
+          { clock },
+        );
+        expect(
+          await db().appointment.findUnique({ where: { id: booked.id } }),
+        ).toMatchObject({
+          barberId,
+          startsAt: new Date(move.startsAt),
+          durationMinutes: booked.durationMinutes,
+        });
+      } finally {
+        await db().barberServiceExclusion.deleteMany({
+          where: { OR: [pair, secondPair] },
+        });
+        await db().appointment.delete({ where: { id: booked.id } });
+      }
+
+      const restored = await getAvailability(db(), input, clock());
+      expect(restored.slots.length).toBeGreaterThan(0);
+    });
+
     it("blocks external busy times and creates, moves and cancels a Google event with retries", async () => {
       const { locationId, barberId, serviceId } = fixture;
       const date = "2026-12-07";

@@ -35,7 +35,7 @@ export async function getAvailability(
   db: Prisma.TransactionClient,
   input: AvailabilityInput,
   now: Date,
-  existing?: { id: number; durationMinutes: number },
+  existing?: { id: number; barberId: number; durationMinutes: number },
 ) {
   const location = await db.location.findUnique({
     where: { id: input.locationId, active: true },
@@ -82,6 +82,10 @@ export async function getAvailability(
     select: {
       id: true,
       name: true,
+      disabledServices: {
+        where: { serviceId: service.id },
+        select: { serviceId: true },
+      },
       serviceDurations: {
         where: { serviceId: service.id },
         select: { durationMinutes: true },
@@ -114,12 +118,24 @@ export async function getAvailability(
     );
   }
 
+  const eligible = barbers.filter(
+    ({ id, disabledServices }) =>
+      id === existing?.barberId || !disabledServices.length,
+  );
+  if (input.barberId && eligible.length === 0) {
+    throw new BookingError(
+      "SERVICE_UNAVAILABLE",
+      "Ця послуга недоступна в обраного майстра.",
+      404,
+    );
+  }
+
   const durationFor = (barber: (typeof barbers)[number]) =>
     existing?.durationMinutes ??
     barber.serviceDurations[0]?.durationMinutes ??
     service.durationMinutes;
   const byBarber = await Promise.all(
-    barbers.map(async (barber) => {
+    eligible.map(async (barber) => {
       const durationMinutes = durationFor(barber);
       const busy = await barberBusyPeriods(barber.id, day).catch(() => {
         throw new BookingError(
@@ -151,8 +167,8 @@ export async function getAvailability(
     service: {
       ...service,
       durationMinutes:
-        input.barberId && barbers[0]
-          ? durationFor(barbers[0])
+        input.barberId && eligible[0]
+          ? durationFor(eligible[0])
           : service.durationMinutes,
     },
     slots,

@@ -1,9 +1,10 @@
+import { cache } from "react";
 import { bookingDatabase } from "./database";
 import { formatDuration } from "./duration";
 
 const publicBarber = { active: true, location: { active: true } };
 
-export async function getPublicServices() {
+export const getPublicServices = cache(async () => {
   if (!process.env.DATABASE_URL) return [];
 
   const db = bookingDatabase();
@@ -21,22 +22,43 @@ export async function getPublicServices() {
         currency: true,
         barberDurations: {
           where: { barber: publicBarber },
-          select: { durationMinutes: true },
+          select: { durationMinutes: true, barberId: true },
+        },
+        excludedBarbers: {
+          where: { barber: publicBarber },
+          select: { barberId: true },
         },
       },
     }),
   ]);
-  return services.map(({ barberDurations, ...service }) => {
-    const minutes = barberDurations.map(
-      ({ durationMinutes }) => durationMinutes,
-    );
-    if (!minutes.length || minutes.length < barberCount)
-      minutes.push(service.durationMinutes);
-    return {
-      ...service,
-      durationLabel: formatDuration(Math.min(...minutes), Math.max(...minutes)),
-    };
-  });
+  return services.flatMap(
+    ({ barberDurations, excludedBarbers, ...service }) => {
+      const eligibleCount = barberCount - excludedBarbers.length;
+      if (barberCount && !eligibleCount) return [];
+      const excluded = new Set(excludedBarbers.map(({ barberId }) => barberId));
+      const minutes = barberDurations
+        .filter(({ barberId }) => !excluded.has(barberId))
+        .map(({ durationMinutes }) => durationMinutes);
+      if (!minutes.length || minutes.length < eligibleCount)
+        minutes.push(service.durationMinutes);
+      return {
+        ...service,
+        durationLabel: formatDuration(
+          Math.min(...minutes),
+          Math.max(...minutes),
+        ),
+      };
+    },
+  );
+});
+
+export function serviceDetailsPath(service: {
+  id: number;
+  description: string | null;
+}) {
+  return service.description?.trim()
+    ? (`/services/${service.id}` as const)
+    : null;
 }
 
 export async function getPublicBarbers() {
@@ -49,6 +71,7 @@ export async function getPublicBarbers() {
       id: true,
       name: true,
       bio: true,
+      disabledServices: { select: { serviceId: true } },
       photo: { select: { updatedAt: true } },
       locationId: true,
       location: { select: { name: true, timeZone: true } },

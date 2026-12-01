@@ -45,6 +45,7 @@ model Barber {
   appointments Appointment[]
 
   serviceDurations BarberServiceDuration[]
+  disabledServices BarberServiceExclusion[]
 
   photo BarberPhoto?
 
@@ -64,6 +65,7 @@ model Service {
   appointments    Appointment[]
 
   barberDurations BarberServiceDuration[]
+  excludedBarbers BarberServiceExclusion[]
 
   @@map("services")
 }
@@ -246,6 +248,17 @@ model BarberServiceDuration {
   @@map("barber_service_durations")
 }
 
+model BarberServiceExclusion {
+  barberId  Int     @map("barber_id")
+  serviceId Int     @map("service_id")
+  barber    Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([barberId, serviceId])
+  @@index([serviceId])
+  @@map("barber_service_exclusions")
+}
+
 model BarberPhoto {
   barberId  Int      @id @map("barber_id")
   bytes     Bytes
@@ -263,4 +276,32 @@ model GalleryPhoto {
   height      Int
 
   @@map("gallery_photos")
+}
+
+model PublicContacts {
+  id             Int    @id
+  addressLabel   String @map("address_label")
+  mapUrl         String @map("map_url")
+  phoneLabel     String @map("phone_label")
+  phoneUrl       String @map("phone_url")
+  hoursLabel     String @map("hours_label")
+  instagramLabel String @map("instagram_label")
+  instagramUrl   String @map("instagram_url")
+
+  @@map("public_contacts")
+}
+
+model PublicPageSeo {
+  path        String  @id
+  title       String?
+  description String?
+
+  @@map("public_page_seo")
+}
+
+model PublicIndexingSetting {
+  id      Int     @id
+  enabled Boolean
+
+  @@map("public_indexing_settings")
 }

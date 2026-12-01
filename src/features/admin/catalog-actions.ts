@@ -90,6 +90,8 @@ export async function saveBarber(
     return { error: "Майстра не знайдено." };
   }
   revalidatePath("/admin/barbers");
+  revalidatePath("/barbers");
+  revalidatePath("/");
   return { message: "Майстра збережено." };
 }
 
@@ -119,6 +121,7 @@ export async function saveBarberDuration(
     });
   }
   revalidatePath(`/admin/barbers/${barberId}/durations`);
+  revalidatePath("/");
   revalidatePath("/services");
   revalidatePath("/booking");
   return {
@@ -127,4 +130,30 @@ export async function saveBarberDuration(
         ? "Відновлено базову тривалість."
         : "Тривалість збережено.",
   };
+}
+
+export async function saveBarberServiceAvailability(
+  barberId: number,
+  serviceId: number,
+  _: FormResult,
+  form: FormData,
+): Promise<FormResult> {
+  await requireAdmin();
+  const db = bookingDatabase();
+  const pair = { barberId, serviceId };
+  if (form.has("offered")) {
+    await db.barberServiceExclusion.deleteMany({ where: pair });
+  } else {
+    await db.barberServiceExclusion.createMany({
+      data: pair,
+      skipDuplicates: true,
+    });
+  }
+  revalidatePath(`/admin/barbers/${barberId}/durations`);
+  revalidatePath("/admin/appointments/new");
+  revalidatePath("/");
+  revalidatePath("/barbers");
+  revalidatePath("/services");
+  revalidatePath("/booking");
+  return { message: "Доступність послуги збережено." };
 }

@@ -296,10 +296,69 @@
 .service-menu__entry {
   display: grid;
   min-height: 4.5rem;
+  height: 100%;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 0.65rem 1rem;
   padding: 0.85rem 0.45rem;
+}
+
+.service-menu__heading {
+  align-items: center;
+}
+
+.service-menu__content {
+  width: 100%;
+  min-width: 0;
+}
+
+.service-menu__content[data-expanded="false"] .service-menu__extra {
+  display: none;
+}
+
+@media (scripting: none) {
+  .service-menu__content[data-expanded="false"] .service-menu__extra {
+    display: list-item;
+  }
+
+  .service-menu__heading .service-menu__toggle {
+    display: none;
+  }
+}
+
+.service-menu__toggle {
+  display: inline-flex;
+  min-inline-size: 11.25rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  color: var(--site-accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.service-menu__toggle:hover,
+.service-menu__toggle[aria-expanded="true"] {
+  border-color: var(--site-accent);
+  background: #ffffff08;
+}
+
+.service-menu__toggle span {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.2rem 0.16rem 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.service-menu__toggle[aria-expanded="true"] span {
+  margin-block-start: 0.25rem;
+  transform: rotate(225deg);
 }
 
 .service-menu__entry:hover {
@@ -351,8 +410,7 @@
   position: relative;
   overflow-x: auto;
   min-width: 0;
-  scrollbar-color: #9a7055 #211712;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   scroll-snap-type: x mandatory;
 }
 
@@ -538,9 +596,21 @@
 }
 
 .site-contact__details a {
-  display: inline-flex;
+  display: block;
+  align-content: center;
   min-height: 44px;
-  align-items: center;
+}
+
+.site-contact__details a,
+.site-contact__hours,
+.site-contact .site-button,
+.site-footer a {
+  overflow-wrap: anywhere;
+}
+
+.site-contact__details a,
+.site-contact__hours {
+  white-space: pre-line;
 }
 
 .site-contact p {
@@ -575,16 +645,17 @@
 
 .site-footer__content {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(0.5rem, 2vw, 1.5rem);
+  gap: 0 clamp(0.5rem, 2vw, 1.5rem);
   padding-block: 1rem max(1rem, env(safe-area-inset-bottom, 0px));
 }
 
 .site-footer__content > a {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  align-content: center;
+  min-width: 0;
   min-height: 2.75rem;
-  white-space: nowrap;
 }
 
 .site-footer__instagram-label {
@@ -679,8 +750,12 @@
 .barber-cards--rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 100%;
+  grid-auto-columns: min(92%, 32rem);
   padding-bottom: 0.5rem;
+}
+
+.barber-cards--rail:has(> li:only-child) {
+  grid-auto-columns: 100%;
 }
 
 .barber-cards--rail > li {
@@ -694,11 +769,18 @@
 }
 
 .barber-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  gap: 0.35rem;
+  padding: clamp(0.75rem, 2vw, 1rem);
+}
+
+.barber-card__profile {
   display: flex;
   min-width: 0;
   align-items: flex-start;
   gap: 0.875rem;
-  padding: clamp(0.75rem, 2vw, 1rem);
 }
 
 .barber-card__photo {
@@ -727,10 +809,35 @@
   line-height: 1.4;
 }
 
-.barber-card .site-button {
-  margin-top: 0.25rem;
-  padding: 0.4rem 0.75rem;
-  text-align: center;
+.barber-card__body p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.barber-card__booking {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+}
+
+.barber-card__unavailable {
+  align-content: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .barber-card__booking span {
+    transition: transform 180ms ease;
+  }
+
+  .barber-card__booking:hover span,
+  .barber-card__booking:focus-visible span {
+    transform: translateX(0.25rem);
+  }
 }
 
 @media (min-width: 48rem) {

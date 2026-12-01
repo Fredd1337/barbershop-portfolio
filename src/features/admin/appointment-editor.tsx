@@ -63,7 +63,15 @@ export async function AppointmentEditor({
     return <p>Для запису потрібна активна локація та послуга.</p>;
 
   const barbers = await db.barber.findMany({
-    where: { locationId: location.id, active: true, id: ownerBarberId },
+    where: {
+      locationId: location.id,
+      active: true,
+      id: ownerBarberId,
+      OR: [
+        { disabledServices: { none: { serviceId: service.id } } },
+        ...(existing ? [{ id: existing.barberId }] : []),
+      ],
+    },
     orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true },
   });
@@ -86,7 +94,7 @@ export async function AppointmentEditor({
   const selection = {
     locationId: location.id,
     serviceId: service.id,
-    barberId,
+    barberId: ownerBarberId ?? requestedBarber,
     date,
   };
 

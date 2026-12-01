@@ -13,6 +13,7 @@ export function InlineSelect({
   onValueChange,
   placeholder,
   testId,
+  singleLine = false,
 }: {
   label: string;
   name: string;
@@ -22,6 +23,7 @@ export function InlineSelect({
   onValueChange?: (value: string) => void;
   placeholder?: string;
   testId?: string;
+  singleLine?: boolean;
 }) {
   const id = useId();
   const [value, setValue] = useState(defaultValue);
@@ -110,7 +112,10 @@ export function InlineSelect({
           }
         }}
       >
-        <span id={`${id}-value`} className="min-w-0 wrap-anywhere">
+        <span
+          id={`${id}-value`}
+          className={singleLine ? "min-w-0 truncate" : "min-w-0 wrap-anywhere"}
+        >
           {options.find((option) => option.value === value)?.label ??
             placeholder}
         </span>

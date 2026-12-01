@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "../../../../../../features/admin/access";
-import { saveBarberDuration } from "../../../../../../features/admin/catalog-actions";
+import {
+  saveBarberDuration,
+  saveBarberServiceAvailability,
+} from "../../../../../../features/admin/catalog-actions";
 import { AdminForm } from "../../../../../../features/admin/form";
 import { adminField } from "../../../../../../features/admin/styles";
 import { bookingId } from "../../../../../../features/booking/availability";
 import { bookingDatabase } from "../../../../../../features/booking/database";
 
-export const metadata = { title: "Тривалість послуг майстра" };
+export const metadata = { title: "Послуги майстра" };
 
 export default async function BarberDurations({
   params,
@@ -29,6 +32,10 @@ export default async function BarberDurations({
       name: true,
       active: true,
       durationMinutes: true,
+      excludedBarbers: {
+        where: { barberId: barber.id },
+        select: { barberId: true },
+      },
       barberDurations: {
         where: { barberId: barber.id },
         select: { durationMinutes: true },
@@ -45,7 +52,10 @@ export default async function BarberDurations({
         Усі майстри
       </Link>
       <h1 className="text-3xl font-bold">{barber.name} · Тривалість послуг</h1>
-      <p>Залиш поле порожнім, щоб використовувати базову тривалість послуги.</p>
+      <p>
+        Тут можна змінити доступність і тривалість кожної послуги майстра.
+        Порожнє поле тривалості відновлює базове значення.
+      </p>
       {services.length === 0 ? (
         <Link
           className="inline-flex min-h-11 items-center underline"
@@ -67,6 +77,25 @@ export default async function BarberDurations({
                   {!service.active && " · Неактивна"}
                 </h2>
                 <p>Базова тривалість · {service.durationMinutes} хв</p>
+                <AdminForm
+                  action={saveBarberServiceAvailability.bind(
+                    null,
+                    barber.id,
+                    service.id,
+                  )}
+                  submit="Зберегти доступність"
+                >
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input
+                      key={String(service.excludedBarbers.length)}
+                      name="offered"
+                      type="checkbox"
+                      defaultChecked={!service.excludedBarbers.length}
+                      className="size-[1.125rem] shrink-0 accent-[var(--control-focus)]"
+                    />
+                    Доступна для запису до майстра
+                  </label>
+                </AdminForm>
                 <AdminForm
                   action={saveBarberDuration.bind(null, barber.id, service.id)}
                   submit="Зберегти тривалість"

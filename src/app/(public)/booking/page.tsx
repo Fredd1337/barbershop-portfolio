@@ -1,15 +1,16 @@
 import { bookingDateRange } from "../../../features/booking/availability";
-import { bookingDatabase } from "../../../features/booking/database";
 import {
   getPublicBarbers,
   getPublicServices,
 } from "../../../features/booking/public-catalog";
 import { BookingForm } from "./booking-form";
-import { publicMetadata } from "../../../features/public-site/seo";
+import { configuredPublicMetadata } from "../../../features/public-site/page-seo";
 import styles from "./booking-controls.module.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = publicMetadata("/booking");
+export function generateMetadata() {
+  return configuredPublicMetadata("/booking");
+}
 
 async function loadCatalog(selection: {
   serviceId?: string | string[];
@@ -23,33 +24,37 @@ async function loadCatalog(selection: {
   ]);
   if (services.length === 0) return null;
 
-  const selectedBarber = barbers.find(
-    ({ id }) => String(id) === selection.barberId,
-  );
-  const location = selectedBarber
-    ? { id: selectedBarber.locationId, ...selectedBarber.location }
-    : await bookingDatabase().location.findFirst({
-        where: { active: true, barbers: { some: { active: true } } },
-        orderBy: [{ name: "asc" }, { id: "asc" }],
-        select: { id: true, name: true, timeZone: true },
-      });
-  if (!location) return null;
-  const localBarbers = barbers
-    .filter(({ locationId }) => locationId === location.id)
-    .map(({ id, name }) => ({ id, name }));
-  const barber = selectedBarber ?? localBarbers[0];
+  const bookableBarbers = barbers
+    .map(({ disabledServices, ...barber }) => {
+      const excluded = new Set(
+        disabledServices.map(({ serviceId }) => serviceId),
+      );
+      return {
+        ...barber,
+        services: services
+          .filter(({ id }) => !excluded.has(id))
+          .map(({ id, name }) => ({ id, name })),
+      };
+    })
+    .filter(({ services }) => services.length > 0);
+  const offersRequested = ({ services }: (typeof bookableBarbers)[number]) =>
+    services.some(({ id }) => String(id) === selection.serviceId);
+  const barber =
+    bookableBarbers.find(({ id }) => String(id) === selection.barberId) ??
+    bookableBarbers.find(offersRequested) ??
+    bookableBarbers[0];
   if (!barber) return null;
 
+  const { location, locationId } = barber;
+  const localBarbers = bookableBarbers
+    .filter((candidate) => candidate.locationId === locationId)
+    .map(({ id, name, services }) => ({ id, name, services }));
   const { minDate, maxDate } = bookingDateRange(new Date(), location.timeZone);
   return {
-    location: {
-      ...location,
-      barbers: localBarbers,
-    },
-    services: services.map(({ id, name }) => ({ id, name })),
+    location: { ...location, id: locationId, barbers: localBarbers },
     serviceId:
-      services.find(({ id }) => String(id) === selection.serviceId)?.id ??
-      services[0].id,
+      barber.services.find(({ id }) => String(id) === selection.serviceId)
+        ?.id ?? barber.services[0].id,
     barberId: barber.id,
     minDate: minDate.toString(),
     maxDate: maxDate.toString(),

@@ -1,15 +1,16 @@
 import { ReviewCards } from "../../../components/layout/review-cards";
-import {
-  publicMetadata,
-  publicSiteConfig,
-} from "../../../features/public-site/seo";
+import { getPublicIndexingConfig } from "../../../features/public-site/indexing";
+import { configuredPublicMetadata } from "../../../features/public-site/page-seo";
 import { publicReviews } from "../../../features/reviews/public";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  const metadata = publicMetadata("/reviews");
-  if (publicSiteConfig().indexable && (await publicReviews()).length === 0) {
+  const [metadata, { indexable }] = await Promise.all([
+    configuredPublicMetadata("/reviews"),
+    getPublicIndexingConfig(),
+  ]);
+  if (indexable && (await publicReviews()).length === 0) {
     metadata.robots = { index: false, follow: true };
   }
   return metadata;

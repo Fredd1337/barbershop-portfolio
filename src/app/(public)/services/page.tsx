@@ -1,8 +1,10 @@
 import { ServiceMenu } from "../../../components/layout/service-menu";
 import { getPublicServices } from "../../../features/booking/public-catalog";
-import { publicMetadata } from "../../../features/public-site/seo";
+import { configuredPublicMetadata } from "../../../features/public-site/page-seo";
 
-export const metadata = publicMetadata("/services");
+export function generateMetadata() {
+  return configuredPublicMetadata("/services");
+}
 export const dynamic = "force-dynamic";
 
 export default async function ServicesPage() {

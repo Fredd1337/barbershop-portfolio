@@ -5,16 +5,22 @@ import { HomeGallery } from "../../components/layout/home-gallery";
 import { HorizontalRail } from "../../components/layout/horizontal-rail";
 import { ReviewCards } from "../../components/layout/review-cards";
 import { ServiceMenu } from "../../components/layout/service-menu";
+import { ServiceMenuDisclosure } from "../../components/layout/service-menu-disclosure";
 import {
   getPublicBarbers,
   getPublicServices,
 } from "../../features/booking/public-catalog";
 import { business } from "../../features/public-site/business";
+import { getPublicContacts } from "../../features/public-site/contacts";
 import { getGalleryPhotos } from "../../features/public-site/gallery";
-import { publicMetadata } from "../../features/public-site/seo";
+import { localBusinessJsonLd } from "../../features/public-site/local-business";
+import { configuredPublicMetadata } from "../../features/public-site/page-seo";
+import { getPublicIndexingConfig } from "../../features/public-site/indexing";
 import { publicReviews } from "../../features/reviews/public";
 
-export const metadata = publicMetadata("/");
+export function generateMetadata() {
+  return configuredPublicMetadata("/");
+}
 export const dynamic = "force-dynamic";
 
 const featuredNames = [
@@ -25,29 +31,40 @@ const featuredNames = [
 ];
 
 export default async function Home() {
-  const [barbers, services, reviews, photos] = await Promise.all([
-    getPublicBarbers(),
-    getPublicServices(),
-    publicReviews(10),
-    getGalleryPhotos(),
-  ]);
+  const [barbers, services, reviews, photos, contacts, indexing] =
+    await Promise.all([
+      getPublicBarbers(),
+      getPublicServices(),
+      publicReviews(10),
+      getGalleryPhotos(),
+      getPublicContacts(),
+      getPublicIndexingConfig(),
+    ]);
   const featured = featuredNames.flatMap(
     (name) => services.find((service) => service.name === name) ?? [],
   );
-  const preview = [...new Set([...featured, ...services])].slice(
-    0,
-    featuredNames.length,
-  );
+  const orderedServices = [...new Set([...featured, ...services])];
+  const previewCount = featuredNames.length;
+  const { base, indexable } = indexing;
   return (
     <main>
+      {base && indexable && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: localBusinessJsonLd(base, contacts, photos[0]?.id),
+          }}
+        />
+      )}
       <section className="site-hero" aria-labelledby="site-title">
         <Image
           className="site-hero__photo"
           src="/demo/barbershop-hero.webp"
           alt=""
           fill
+          sizes="100vw"
           preload
-          unoptimized
+          unoptimized={process.env.CABINET_CLOUDFLARE_PREVIEW === "1"}
         />
         <div className="site-container site-hero__content">
           <div>
@@ -85,15 +102,14 @@ export default async function Home() {
         aria-labelledby="home-services"
       >
         <div className="site-container site-section">
-          <div className="site-section__heading">
-            <h2 className="site-heading" id="home-services">
-              Послуги та ціни
-            </h2>
-            <Link className="site-text-link" href="/services">
-              Усі послуги
-            </Link>
-          </div>
-          <ServiceMenu services={preview} />
+          <ServiceMenuDisclosure
+            canExpand={orderedServices.length > previewCount}
+          >
+            <ServiceMenu
+              services={orderedServices}
+              previewCount={previewCount}
+            />
+          </ServiceMenuDisclosure>
         </div>
       </section>
 
@@ -106,7 +122,12 @@ export default async function Home() {
           <h2 className="site-heading" id="home-team">
             Майстри
           </h2>
-          <BarberCards barbers={barbers} heading="h3" rail />
+          <BarberCards
+            barbers={barbers}
+            serviceIds={services.map(({ id }) => id)}
+            heading="h3"
+            rail
+          />
         </section>
         {photos.length > 0 && (
           <section
@@ -156,27 +177,21 @@ export default async function Home() {
               Контакти
             </h2>
             <address className="site-contact__details">
-              <a className="site-text-link" href={business.address.mapUrl}>
-                {business.address.label}
+              <a className="site-text-link" href={contacts.mapUrl}>
+                {contacts.addressLabel}
               </a>
-              <a className="site-text-link" href={business.phone.url}>
-                {business.phone.label}
+              <a className="site-text-link" href={contacts.phoneUrl}>
+                {contacts.phoneLabel}
               </a>
             </address>
-            <p>
-              Щодня з <time>{business.hours.opens}</time> до{" "}
-              <time>{business.hours.closes}</time>
-            </p>
+            <p className="site-contact__hours">{contacts.hoursLabel}</p>
           </div>
           <div className="site-actions">
-            <Link className="site-button" href="/booking">
-              Обрати час
-            </Link>
             <a
               className="site-button site-button--outline"
-              href={business.instagram.url}
+              href={contacts.instagramUrl}
             >
-              Instagram {business.instagram.handle}
+              Instagram {contacts.instagramLabel}
             </a>
           </div>
         </div>

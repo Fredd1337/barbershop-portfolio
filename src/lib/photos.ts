@@ -8,6 +8,7 @@ export function webpResponse(
     headers: {
       "Content-Type": "image/webp",
       "X-Content-Type-Options": "nosniff",
+      ...(preview && { "X-Robots-Tag": "noindex, nofollow" }),
       "Cache-Control": preview
         ? "private, no-store"
         : `public, max-age=${maxAge}, must-revalidate`,

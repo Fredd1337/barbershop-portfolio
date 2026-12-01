@@ -43,6 +43,11 @@ export function adminAuth() {
   return auth;
 }
 
+export function isStaffRequestOrigin(request: Request) {
+  const base = process.env.BOOKING_AUTH_URL;
+  return !!base && request.headers.get("origin") === new URL(base).origin;
+}
+
 export async function getStaffSession() {
   return adminAuth()?.api.getSession({ headers: await headers() });
 }

@@ -5,6 +5,7 @@ import { business } from "../features/public-site/business";
 
 export const metadata: Metadata = {
   title: business.name,
+  icons: { icon: "/brand/cabinet-74.png" },
   description: `Онлайн-запис у барбершоп ${business.name} у Харкові.`,
   robots: { index: false, follow: false },
 };
