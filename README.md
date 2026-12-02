@@ -131,7 +131,7 @@ Cloudflare Workers preview uses `CF-Connecting-IP`. On a Node.js host, set `BOOK
 | `npm test`             | Runs Vitest checks, including available-slot calculation tests.     |
 | `npm run typecheck`    | Generates Next.js route types and checks TypeScript in strict mode. |
 
-GitHub Actions checks formatting, runs ESLint and type checks, and builds the project for pull requests into `main`. The **Checks** tab also shows the PostgreSQL integration tests and both E2E suites on Chromium and mobile WebKit. [Test repositories and local setup](docs/automation.md)
+GitHub Actions checks formatting, runs ESLint and type checks, and builds the project for pull requests into `main`. The **Checks** tab also shows the PostgreSQL integration tests and the TypeScript E2E suite on Chromium and mobile WebKit. Run the Python E2E suite on demand from **Booking end-to-end**. [Test repositories and local setup](docs/automation.md)
 
 To run the integration test for concurrent booking requests, start the separate `db-test` service and run the following commands.
 
