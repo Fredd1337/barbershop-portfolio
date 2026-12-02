@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const staffPasswordMinLength = 12;
+export const staffPasswordMinLength = 8;
 export const staffPasswordMaxLength = 128;
 
 export const newStaffPassword = z

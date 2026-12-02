@@ -104,6 +104,7 @@ export default async function BarberAccessPage({
             )}
             <AdminForm
               action={saveBarberAccess.bind(null, barber.id, profileEmail)}
+              noValidate
               submit={
                 !account
                   ? "Створити доступ"

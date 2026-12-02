@@ -70,7 +70,7 @@ The demo interface is in Ukrainian. Open the [booking form](http://localhost:300
 
 Staff can open the [calendar](http://localhost:3000/admin), [create an appointment](http://localhost:3000/admin/appointments/new), and access the [barber schedules](http://localhost:3000/admin/schedule), [services](http://localhost:3000/admin/services), [barbers](http://localhost:3000/admin/barbers), and [appointment overview](http://localhost:3000/admin/overview). To see a customer's appointment history, open their booking from the calendar and select their name.
 
-To create an individual staff login, open **Майстри**, save the barber's email, and open **Доступ до адмінки** on their card. Set an initial password of at least 12 characters and share it privately. New accounts receive the ADMIN role. Existing linked accounts keep their role. Staff can change their own password under **Мій пароль**.
+To create an individual staff login, open **Майстри**, save the barber's email, and open **Доступ до адмінки** on their card. Set an initial password of at least 8 characters and share it privately. New accounts receive the ADMIN role. Existing linked accounts keep their role. Staff can change their own password under **Мій пароль**.
 
 The access page uses the saved profile email when setting or resetting credentials. It displays the current login email until the credentials are updated. It also lets an administrator revoke access and end active sessions while keeping the barber's availability and booking history.
 

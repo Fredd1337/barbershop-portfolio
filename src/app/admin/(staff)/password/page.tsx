@@ -19,7 +19,11 @@ export default async function ChangePasswordPage() {
         Після зміни пароля увійди ще раз. Інші активні сесії теж завершаться.
       </p>
       <div className="admin-panel p-4">
-        <AdminForm action={changeOwnStaffPassword} submit="Змінити пароль">
+        <AdminForm
+          action={changeOwnStaffPassword}
+          noValidate
+          submit="Змінити пароль"
+        >
           <label className="grid gap-1">
             Поточний пароль
             <input
