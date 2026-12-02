@@ -224,6 +224,10 @@ label:has(> .field) {
   overflow-y: auto;
 }
 
+.calendarOverlay[data-align="end"] {
+  inset-inline: auto 0;
+}
+
 .shortDate {
   display: none;
 }

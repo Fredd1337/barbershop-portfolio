@@ -69,6 +69,7 @@ export function DatePicker({
   onValueChange,
   onDateSelect,
   overlay = false,
+  compact = false,
   inline = false,
   testId,
 }: {
@@ -80,7 +81,8 @@ export function DatePicker({
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   onDateSelect?: (value: string) => void;
-  overlay?: boolean;
+  overlay?: boolean | "end";
+  compact?: boolean;
   inline?: boolean;
   testId?: string;
 }) {
@@ -210,12 +212,15 @@ export function DatePicker({
         }}
       >
         <span id={`${id}-value`}>
-          {overlay && value ? (
+          {(overlay || compact) && value ? (
             <>
-              <span className={styles.longDate}>
+              <span className={compact ? "sr-only" : styles.longDate}>
                 {dateLabel.format(utcDate(value))}
               </span>
-              <span className={styles.shortDate} aria-hidden="true">
+              <span
+                className={compact ? "tabular-nums" : styles.shortDate}
+                aria-hidden="true"
+              >
                 {shortDateLabel.format(utcDate(value))}
               </span>
             </>
@@ -234,6 +239,7 @@ export function DatePicker({
               ? `${styles.calendar} ${styles.calendarOverlay}`
               : styles.calendar
           }
+          data-align={overlay === "end" ? "end" : undefined}
           id={`${id}-calendar`}
         >
           <div className={styles.calendarHeader}>
