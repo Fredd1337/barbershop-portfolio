@@ -6,7 +6,9 @@ import { LoginForm } from "./login-form";
 export const metadata = { title: "Вхід в адмінку" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({
+  searchParams,
+}: PageProps<"/admin/login">) {
   if (await getStaffAccess()) redirect("/admin");
 
   return (
@@ -15,6 +17,9 @@ export default async function AdminLoginPage() {
         На головну
       </Link>
       <h1 className="text-3xl font-bold">Вхід в адмінку</h1>
+      {(await searchParams).password === "changed" && (
+        <p role="status">Пароль змінено. Увійди з новим паролем.</p>
+      )}
       <LoginForm />
     </main>
   );

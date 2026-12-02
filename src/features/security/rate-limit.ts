@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import type { Prisma } from "../../generated/booking/client";
 import { bookingDatabase } from "../booking/database";
 
 const policies = {
@@ -79,8 +80,11 @@ export async function limitSignInAccount(email: string) {
   return takeRateLimit(signInAccountBucket(email), 8, 900);
 }
 
-export async function clearSignInAccountLimit(email: string) {
-  await bookingDatabase().requestRateLimit.deleteMany({
+export async function clearSignInAccountLimit(
+  email: string,
+  db: Pick<Prisma.TransactionClient, "requestRateLimit"> = bookingDatabase(),
+) {
+  await db.requestRateLimit.deleteMany({
     where: { bucket: signInAccountBucket(email) },
   });
 }

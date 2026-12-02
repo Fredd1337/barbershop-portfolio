@@ -9,11 +9,13 @@ import {
   limitSignInAccount,
 } from "../security/rate-limit";
 import { bookingDatabase } from "../booking/database";
+import { staffAccessForUser } from "./access";
 import { adminAuth } from "./auth";
+import { staffEmail, staffPasswordMaxLength } from "./staff-credentials";
 
 const credentials = z.object({
-  email: z.string().trim().pipe(z.email().max(254)),
-  password: z.string().min(1).max(128),
+  email: staffEmail,
+  password: z.string().min(1).max(staffPasswordMaxLength),
 });
 
 type SignInState = { error?: string };
@@ -48,20 +50,24 @@ export async function signIn(
   }
 
   try {
+    const { email } = input.data;
+    const account = await bookingDatabase().user.findUnique({
+      where: { email },
+      select: { credentialVersion: true },
+    });
     const result = await auth.api.signInEmail({
-      body: { ...input.data, rememberMe: false },
+      body: { ...input.data, email, rememberMe: false },
       headers: requestHeaders,
     });
-    if (result.user.role === "BARBER") {
-      const assigned = await bookingDatabase().user.findUnique({
-        where: { id: result.user.id },
-        select: { barber: { select: { active: true } } },
-      });
-      if (!assigned?.barber?.active) {
-        await auth.api.signOut({ headers: requestHeaders });
-        console.warn("Staff sign-in denied.");
-        return { error: "Email або пароль не підходять." };
-      }
+    if (
+      !(await staffAccessForUser(
+        result.user.id,
+        account?.credentialVersion ?? -1,
+      ))
+    ) {
+      await auth.api.signOut({ headers: requestHeaders });
+      console.warn("Staff sign-in denied.");
+      return { error: "Email або пароль не підходять." };
     }
   } catch {
     console.warn("Staff sign-in denied.");

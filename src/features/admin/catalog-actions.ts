@@ -6,6 +6,7 @@ import { bookingId } from "../booking/availability";
 import { bookingDatabase } from "../booking/database";
 import { requireAdmin } from "./access";
 import type { FormResult } from "./form";
+import { staffEmail } from "./staff-credentials";
 
 const name = z.string().trim().min(2).max(100);
 const description = z
@@ -62,18 +63,18 @@ export async function saveBarber(
   form: FormData,
 ): Promise<FormResult> {
   await requireAdmin();
-  const email = z
-    .string()
-    .trim()
-    .pipe(z.email().max(254))
-    .safeParse(form.get("email"));
+  const email = staffEmail.safeParse(form.get("email"));
   if (!email.success)
     return { error: "Введи дійсну електронну адресу майстра." };
   const input = z
     .object({ name, bio: description })
     .safeParse({ name: form.get("name"), bio: form.get("bio") });
   if (!input.success) return { error: "Перевір ім’я та опис майстра." };
-  const data = { ...input.data, email: email.data, active: form.has("active") };
+  const data = {
+    ...input.data,
+    email: email.data,
+    active: form.has("active"),
+  };
   const db = bookingDatabase();
   if (id === null) {
     const locationId = bookingId.safeParse(form.get("locationId"));

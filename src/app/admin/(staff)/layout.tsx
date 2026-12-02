@@ -81,11 +81,19 @@ export default async function StaffLayout({
             </>
           )}
         </nav>
-        <form action={signOut}>
-          <button className="admin-secondary" type="submit">
-            Вийти
-          </button>
-        </form>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            className="inline-flex min-h-11 items-center underline"
+            href="/admin/password"
+          >
+            Мій пароль
+          </Link>
+          <form action={signOut}>
+            <button className="admin-secondary" type="submit">
+              Вийти
+            </button>
+          </form>
+        </div>
       </header>
       <div className={styles.staffContent}>{children}</div>
     </div>

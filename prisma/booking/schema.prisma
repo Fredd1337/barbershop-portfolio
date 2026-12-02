@@ -152,18 +152,20 @@ enum StaffRole {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  barberId      Int?      @unique @map("barber_id")
-  barber        Barber?   @relation(fields: [barberId], references: [id], onDelete: SetNull)
-  role          StaffRole @default(BARBER)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+  id                String    @id
+  name              String
+  email             String    @unique
+  emailVerified     Boolean   @default(false)
+  barberId          Int?      @unique @map("barber_id")
+  barber            Barber?   @relation(fields: [barberId], references: [id], onDelete: SetNull)
+  role              StaffRole @default(BARBER)
+  accessEnabled     Boolean   @default(true) @map("access_enabled")
+  credentialVersion Int       @default(0) @map("credential_version")
+  image             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  sessions          Session[]
+  accounts          Account[]
 
   @@map("staff_users")
 }

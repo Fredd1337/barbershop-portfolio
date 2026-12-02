@@ -70,6 +70,10 @@ The demo interface is in Ukrainian. Open the [booking form](http://localhost:300
 
 Staff can open the [calendar](http://localhost:3000/admin), [create an appointment](http://localhost:3000/admin/appointments/new), and access the [barber schedules](http://localhost:3000/admin/schedule), [services](http://localhost:3000/admin/services), [barbers](http://localhost:3000/admin/barbers), and [appointment overview](http://localhost:3000/admin/overview). To see a customer's appointment history, open their booking from the calendar and select their name.
 
+To create an individual staff login, open **Майстри**, save the barber's email, and open **Доступ до адмінки** on their card. Set an initial password of at least 12 characters and share it privately. New accounts receive the ADMIN role. Existing linked accounts keep their role. Staff can change their own password under **Мій пароль**.
+
+The access page uses the saved profile email when setting or resetting credentials. It displays the current login email until the credentials are updated. It also lets an administrator revoke access and end active sessions while keeping the barber's availability and booking history.
+
 To test the barber role after seeding the demo catalog, run `npm run db:seed:barber`. The credentials for `demo-barber@example.test` are stored in `.env.demo-barber`. A barber can open and cancel their own confirmed bookings. Before an appointment starts, they can also move it to an available time in their schedule.
 
 To open the demo on a phone connected to the same Wi-Fi network, run `npm run demo -- --hostname 0.0.0.0` and open `http://<laptop-ip>:3000/booking`. To sign in to the staff dashboard on a phone, set `BOOKING_AUTH_URL` to the same origin (`http://<laptop-ip>:3000`) when starting the server. Use a trusted local network and demo data only.

@@ -4,20 +4,31 @@ import type { Prisma } from "../../generated/booking/client";
 import { bookingDatabase } from "../booking/database";
 import { getStaffSession } from "./auth";
 
-type StaffAccess = { role: "ADMIN" } | { role: "BARBER"; barberId: number };
+type StaffAccess =
+  | { role: "ADMIN"; userId: string }
+  | { role: "BARBER"; userId: string; barberId: number };
 
-export const getStaffAccess = cache(async (): Promise<StaffAccess | null> => {
-  const session = await getStaffSession();
-  if (!session) return null;
-  if (session.user.role === "ADMIN") return { role: "ADMIN" };
-
+export async function staffAccessForUser(
+  userId: string,
+  expectedVersion?: number,
+): Promise<StaffAccess | null> {
   const user = await bookingDatabase().user.findUnique({
-    where: { id: session.user.id, role: "BARBER" },
-    select: { barber: { select: { id: true, active: true } } },
+    where: {
+      id: userId,
+      accessEnabled: true,
+      credentialVersion: expectedVersion,
+    },
+    select: { role: true, barber: { select: { id: true, active: true } } },
   });
+  if (user?.role === "ADMIN") return { role: user.role, userId };
   return user?.barber?.active
-    ? { role: "BARBER", barberId: user.barber.id }
+    ? { role: "BARBER", userId, barberId: user.barber.id }
     : null;
+}
+
+export const getStaffAccess = cache(async () => {
+  const session = await getStaffSession();
+  return session ? staffAccessForUser(session.user.id) : null;
 });
 
 export async function requireStaff() {
@@ -27,7 +38,9 @@ export async function requireStaff() {
 }
 
 export async function requireAdmin() {
-  if ((await requireStaff()).role !== "ADMIN") notFound();
+  const access = await requireStaff();
+  if (access.role !== "ADMIN") notFound();
+  return access;
 }
 
 export function appointmentScope(

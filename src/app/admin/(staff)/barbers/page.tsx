@@ -117,6 +117,12 @@ export default async function BarbersPage() {
             <div className="mt-3 flex flex-wrap gap-x-5">
               <Link
                 className="inline-flex min-h-11 items-center underline"
+                href={`/admin/barbers/${barber.id}/access`}
+              >
+                Доступ до адмінки
+              </Link>
+              <Link
+                className="inline-flex min-h-11 items-center underline"
                 href={`/admin/barbers/${barber.id}/photo`}
               >
                 Фото профілю
